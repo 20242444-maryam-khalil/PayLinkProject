@@ -1,0 +1,51 @@
+# docker-compose.yml
+services:
+  # ==========================================
+  # Service 1: The Spring Boot Application
+  # ==========================================
+  app:
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    container_name: paylink-app
+    ports:
+      - "8080:8080"
+    environment:
+      # These tell Spring Boot how to connect to the 'db' service
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/paylink_dev
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=postgres
+      # Optional: Automatically update database tables based on your Spring entities (good for dev)
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update
+    depends_on:
+      db:
+        # This ensures the app waits for the database to fully start before booting
+        condition: service_healthy
+
+  # ==========================================
+  # Service 2: The PostgreSQL Database
+  # ==========================================
+  db:
+    image: postgres:16-alpine
+    container_name: paylink-db
+    ports:
+      - "5432:5432" # Exposes the DB to your local machine if you want to connect via DataGrip/DBeaver
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: paylink_dev
+    volumes:
+      # Volumes keep data after the container dies!
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # Tells Docker how to check if the DB is ready to accept connections
+      test: ["CMD-SHELL", "pg_isready -U postgres -d paylink_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+# ==========================================
+# Volumes
+# ==========================================
+volumes:
+  pgdata:

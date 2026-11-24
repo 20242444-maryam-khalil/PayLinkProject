@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: paylink-backend
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/paylink_dev}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+  jpa:
+    hibernate:
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:update}
+
+# Enable Actuator health endpoint for Docker healthcheck
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
