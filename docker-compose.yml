@@ -35,7 +35,7 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: paylink_dev
     volumes:
-      # (Slide 14) Volumes keep data after the container dies!
+      # Volumes keep data after the container dies!
       - pgdata:/var/lib/postgresql/data
     healthcheck:
       # Tells Docker how to check if the DB is ready to accept connections
