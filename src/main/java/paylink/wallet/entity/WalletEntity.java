@@ -20,114 +20,114 @@ import paylink.accounts.entity.AccountEntity;
 @Table(name = "wallets")
 public class WalletEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "account_id", nullable = false)
-    private AccountEntity account;
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "account_id", nullable = false)
+  private AccountEntity account;
 
-    @Column(name = "wallet_code", nullable = false, unique = true, length = 48)
-    private String walletCode;
+  @Column(name = "wallet_code", nullable = false, unique = true, length = 48)
+  private String walletCode;
 
-    @Column(name = "currency", nullable = false, length = 3)
-    private String currency;
+  @Column(name = "currency", nullable = false, length = 3)
+  private String currency;
 
-    @Column(name = "available_balance", nullable = false, precision = 19, scale = 4)
-    private BigDecimal availableBalance = BigDecimal.ZERO;
+  @Column(name = "available_balance", nullable = false, precision = 19, scale = 4)
+  private BigDecimal availableBalance = BigDecimal.ZERO;
 
-    @Column(name = "pending_balance", nullable = false, precision = 19, scale = 4)
-    private BigDecimal pendingBalance = BigDecimal.ZERO;
+  @Column(name = "pending_balance", nullable = false, precision = 19, scale = 4)
+  private BigDecimal pendingBalance = BigDecimal.ZERO;
 
-    @Version
-    @Column(name = "version", nullable = false)
-    private Long version;
+  @Version
+  @Column(name = "version", nullable = false)
+  private Long version;
 
-    @Column(name = "status", nullable = false, length = 32)
-    private String status = "ACTIVE";
+  @Column(name = "status", nullable = false, length = 32)
+  private String status = "ACTIVE";
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private OffsetDateTime createdAt;
+  @Column(name = "created_at", nullable = false, updatable = false)
+  private OffsetDateTime createdAt;
 
-    @Column(name = "updated_at", nullable = false)
-    private OffsetDateTime updatedAt;
+  @Column(name = "updated_at", nullable = false)
+  private OffsetDateTime updatedAt;
 
-    @PrePersist
-    protected void onCreate() {
-        OffsetDateTime now = OffsetDateTime.now();
-        if (createdAt == null) {
-            createdAt = now;
-        }
-        updatedAt = now;
+  @PrePersist
+  protected void onCreate() {
+    OffsetDateTime now = OffsetDateTime.now();
+    if (createdAt == null) {
+      createdAt = now;
     }
+    updatedAt = now;
+  }
 
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = OffsetDateTime.now();
-    }
+  @PreUpdate
+  protected void onUpdate() {
+    updatedAt = OffsetDateTime.now();
+  }
 
-    public Long getId() {
-        return id;
-    }
+  public Long getId() {
+    return id;
+  }
 
-    public AccountEntity getAccount() {
-        return account;
-    }
+  public AccountEntity getAccount() {
+    return account;
+  }
 
-    public void setAccount(AccountEntity account) {
-        this.account = account;
-    }
+  public void setAccount(AccountEntity account) {
+    this.account = account;
+  }
 
-    public String getWalletCode() {
-        return walletCode;
-    }
+  public String getWalletCode() {
+    return walletCode;
+  }
 
-    public void setWalletCode(String walletCode) {
-        this.walletCode = walletCode;
-    }
+  public void setWalletCode(String walletCode) {
+    this.walletCode = walletCode;
+  }
 
-    public String getCurrency() {
-        return currency;
-    }
+  public String getCurrency() {
+    return currency;
+  }
 
-    public void setCurrency(String currency) {
-        this.currency = currency;
-    }
+  public void setCurrency(String currency) {
+    this.currency = currency;
+  }
 
-    public BigDecimal getAvailableBalance() {
-        return availableBalance;
-    }
+  public BigDecimal getAvailableBalance() {
+    return availableBalance;
+  }
 
-    public void setAvailableBalance(BigDecimal availableBalance) {
-        this.availableBalance = availableBalance;
-    }
+  public void setAvailableBalance(BigDecimal availableBalance) {
+    this.availableBalance = availableBalance;
+  }
 
-    public BigDecimal getPendingBalance() {
-        return pendingBalance;
-    }
+  public BigDecimal getPendingBalance() {
+    return pendingBalance;
+  }
 
-    public void setPendingBalance(BigDecimal pendingBalance) {
-        this.pendingBalance = pendingBalance;
-    }
+  public void setPendingBalance(BigDecimal pendingBalance) {
+    this.pendingBalance = pendingBalance;
+  }
 
-    public Long getVersion() {
-        return version;
-    }
+  public Long getVersion() {
+    return version;
+  }
 
-    public String getStatus() {
-        return status;
-    }
+  public String getStatus() {
+    return status;
+  }
 
-    public void setStatus(String status) {
-        this.status = status;
-    }
+  public void setStatus(String status) {
+    this.status = status;
+  }
 
-    public OffsetDateTime getCreatedAt() {
-        return createdAt;
-    }
+  public OffsetDateTime getCreatedAt() {
+    return createdAt;
+  }
 
-    public OffsetDateTime getUpdatedAt() {
-        return updatedAt;
-    }
+  public OffsetDateTime getUpdatedAt() {
+    return updatedAt;
+  }
 }

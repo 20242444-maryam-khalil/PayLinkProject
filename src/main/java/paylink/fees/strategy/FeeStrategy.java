@@ -3,7 +3,7 @@ package paylink.fees.strategy;
 import java.math.BigDecimal;
 
 public interface FeeStrategy {
-    String strategyType();
+  String strategyType();
 
-    BigDecimal calculateFee(FeeCalculationRequest request);
+  BigDecimal calculateFee(FeeCalculationRequest request);
 }

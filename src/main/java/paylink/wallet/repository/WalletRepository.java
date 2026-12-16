@@ -10,13 +10,13 @@ import paylink.wallet.entity.WalletEntity;
 
 public interface WalletRepository extends JpaRepository<WalletEntity, Long> {
 
-    Optional<WalletEntity> findByWalletCode(String walletCode);
+  Optional<WalletEntity> findByWalletCode(String walletCode);
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT w FROM WalletEntity w WHERE w.id = :walletId")
-    Optional<WalletEntity> findByIdForUpdate(@Param("walletId") Long walletId);
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("SELECT w FROM WalletEntity w WHERE w.id = :walletId")
+  Optional<WalletEntity> findByIdForUpdate(@Param("walletId") Long walletId);
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT w FROM WalletEntity w WHERE w.walletCode = :walletCode")
-    Optional<WalletEntity> findByWalletCodeForUpdate(@Param("walletCode") String walletCode);
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("SELECT w FROM WalletEntity w WHERE w.walletCode = :walletCode")
+  Optional<WalletEntity> findByWalletCodeForUpdate(@Param("walletCode") String walletCode);
 }

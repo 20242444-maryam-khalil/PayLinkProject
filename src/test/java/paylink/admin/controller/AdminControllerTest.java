@@ -27,53 +27,45 @@ import paylink.admin.service.AuditLogService;
 @ExtendWith(MockitoExtension.class)
 class AdminControllerTest {
 
-    private MockMvc mockMvc;
+  private MockMvc mockMvc;
 
-    @Mock
-    private AdminStatsService adminStatsService;
+  @Mock private AdminStatsService adminStatsService;
 
-    @Mock
-    private AuditLogService auditLogService;
+  @Mock private AuditLogService auditLogService;
 
-    @Mock
-    private AdminAuditLogRepository auditLogRepository;
+  @Mock private AdminAuditLogRepository auditLogRepository;
 
-    @BeforeEach
-    void setUp() {
-        AdminController controller = new AdminController(
-                adminStatsService,
-                auditLogService,
-                auditLogRepository);
-        mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
-    }
+  @BeforeEach
+  void setUp() {
+    AdminController controller =
+        new AdminController(adminStatsService, auditLogService, auditLogRepository);
+    mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+  }
 
-    @Test
-    void getConfigReturnsRuntimeConfig() throws Exception {
-        when(adminStatsService.getRuntimeConfig())
-                .thenReturn(Map.of("DAILY_LIMIT_BASIC", "5000"));
+  @Test
+  void getConfigReturnsRuntimeConfig() throws Exception {
+    when(adminStatsService.getRuntimeConfig()).thenReturn(Map.of("DAILY_LIMIT_BASIC", "5000"));
 
-        mockMvc.perform(get("/api/admin/config"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.DAILY_LIMIT_BASIC").value("5000"));
-    }
+    mockMvc
+        .perform(get("/api/admin/config"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.DAILY_LIMIT_BASIC").value("5000"));
+  }
 
-    @Test
-    void getAuditLogsReturnsRecentEntries() throws Exception {
-        when(auditLogRepository.findTop50ByOrderByCreatedAtDesc())
-                .thenReturn(List.of());
+  @Test
+  void getAuditLogsReturnsRecentEntries() throws Exception {
+    when(auditLogRepository.findTop50ByOrderByCreatedAtDesc()).thenReturn(List.of());
 
-        mockMvc.perform(get("/api/admin/audit-logs"))
-                .andExpect(status().isOk());
-    }
+    mockMvc.perform(get("/api/admin/audit-logs")).andExpect(status().isOk());
+  }
 
-    @Test
-    void putConfigUpdatesValueAndRecordsAuditLog() throws Exception {
-        when(adminStatsService.updateRuntimeConfig("DAILY_LIMIT_BASIC", "6000"))
-                .thenReturn("6000");
-        when(adminStatsService.getRuntimeConfig())
-                .thenReturn(Map.of("DAILY_LIMIT_BASIC", "6000"));
+  @Test
+  void putConfigUpdatesValueAndRecordsAuditLog() throws Exception {
+    when(adminStatsService.updateRuntimeConfig("DAILY_LIMIT_BASIC", "6000")).thenReturn("6000");
+    when(adminStatsService.getRuntimeConfig()).thenReturn(Map.of("DAILY_LIMIT_BASIC", "6000"));
 
-        String body = """
+    String body =
+        """
                 {
                   "key": "DAILY_LIMIT_BASIC",
                   "value": "6000",
@@ -81,18 +73,18 @@ class AdminControllerTest {
                 }
                 """;
 
-        mockMvc.perform(put("/api/admin/config")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(body))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.DAILY_LIMIT_BASIC").value("6000"));
+    mockMvc
+        .perform(put("/api/admin/config").contentType(MediaType.APPLICATION_JSON).content(body))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.DAILY_LIMIT_BASIC").value("6000"));
 
-        verify(auditLogService).record(
-                isNull(),
-                eq("ADMIN"),
-                eq("UPDATE_RUNTIME_CONFIG"),
-                eq("RUNTIME_CONFIG"),
-                eq("DAILY_LIMIT_BASIC"),
-                any(String.class));
-    }
+    verify(auditLogService)
+        .record(
+            isNull(),
+            eq("ADMIN"),
+            eq("UPDATE_RUNTIME_CONFIG"),
+            eq("RUNTIME_CONFIG"),
+            eq("DAILY_LIMIT_BASIC"),
+            any(String.class));
+  }
 }

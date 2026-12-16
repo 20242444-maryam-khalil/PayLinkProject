@@ -5,8 +5,4 @@ import java.time.OffsetDateTime;
 import paylink.fees.entity.FeePolicyEntity;
 
 public record FeeCalculationRequest(
-        BigDecimal amount,
-        String currency,
-        FeePolicyEntity policy,
-        OffsetDateTime evaluatedAt) {
-}
+    BigDecimal amount, String currency, FeePolicyEntity policy, OffsetDateTime evaluatedAt) {}

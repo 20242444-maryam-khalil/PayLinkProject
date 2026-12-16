@@ -9,29 +9,31 @@ import org.springframework.data.repository.query.Param;
 import paylink.ledger.entity.TransactionEntity;
 
 public interface TransactionRepository extends JpaRepository<TransactionEntity, Long> {
-    Optional<TransactionEntity> findByTransactionRef(String transactionRef);
+  Optional<TransactionEntity> findByTransactionRef(String transactionRef);
 
-    long countByCreatedAtBetween(OffsetDateTime startInclusive, OffsetDateTime endExclusive);
+  long countByCreatedAtBetween(OffsetDateTime startInclusive, OffsetDateTime endExclusive);
 
-    @Query("""
+  @Query(
+      """
             SELECT COALESCE(SUM(t.amount), 0)
             FROM TransactionEntity t
             WHERE t.status = 'POSTED'
               AND t.createdAt >= :startInclusive
               AND t.createdAt < :endExclusive
             """)
-    BigDecimal sumPostedAmountBetween(
-            @Param("startInclusive") OffsetDateTime startInclusive,
-            @Param("endExclusive") OffsetDateTime endExclusive);
+  BigDecimal sumPostedAmountBetween(
+      @Param("startInclusive") OffsetDateTime startInclusive,
+      @Param("endExclusive") OffsetDateTime endExclusive);
 
-    @Query("""
+  @Query(
+      """
             SELECT COALESCE(SUM(t.feeAmount), 0)
             FROM TransactionEntity t
             WHERE t.status = 'POSTED'
               AND t.createdAt >= :startInclusive
               AND t.createdAt < :endExclusive
             """)
-    BigDecimal sumPostedFeesBetween(
-            @Param("startInclusive") OffsetDateTime startInclusive,
-            @Param("endExclusive") OffsetDateTime endExclusive);
+  BigDecimal sumPostedFeesBetween(
+      @Param("startInclusive") OffsetDateTime startInclusive,
+      @Param("endExclusive") OffsetDateTime endExclusive);
 }

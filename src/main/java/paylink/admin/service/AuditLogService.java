@@ -9,27 +9,27 @@ import paylink.admin.repository.AdminAuditLogRepository;
 @Service
 public class AuditLogService {
 
-    private final AdminAuditLogRepository auditLogRepository;
+  private final AdminAuditLogRepository auditLogRepository;
 
-    public AuditLogService(AdminAuditLogRepository auditLogRepository) {
-        this.auditLogRepository = auditLogRepository;
-    }
+  public AuditLogService(AdminAuditLogRepository auditLogRepository) {
+    this.auditLogRepository = auditLogRepository;
+  }
 
-    @Transactional
-    public AdminAuditLogEntity record(
-            UserEntity actor,
-            String actorRole,
-            String action,
-            String targetEntity,
-            String targetId,
-            String details) {
-        AdminAuditLogEntity log = new AdminAuditLogEntity();
-        log.setActor(actor);
-        log.setActorRole(actorRole);
-        log.setAction(action);
-        log.setTargetEntity(targetEntity);
-        log.setTargetId(targetId);
-        log.setDetails(details);
-        return auditLogRepository.save(log);
-    }
+  @Transactional
+  public AdminAuditLogEntity record(
+      UserEntity actor,
+      String actorRole,
+      String action,
+      String targetEntity,
+      String targetId,
+      String details) {
+    AdminAuditLogEntity log = new AdminAuditLogEntity();
+    log.setActor(actor);
+    log.setActorRole(actorRole);
+    log.setAction(action);
+    log.setTargetEntity(targetEntity);
+    log.setTargetId(targetId);
+    log.setDetails(details);
+    return auditLogRepository.save(log);
+  }
 }

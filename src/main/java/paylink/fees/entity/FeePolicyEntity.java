@@ -19,158 +19,158 @@ import java.util.List;
 @Table(name = "fee_policies")
 public class FeePolicyEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long id;
 
-    @Column(name = "policy_code", nullable = false, unique = true, length = 64)
-    private String policyCode;
+  @Column(name = "policy_code", nullable = false, unique = true, length = 64)
+  private String policyCode;
 
-    @Column(name = "name", nullable = false, length = 120)
-    private String name;
+  @Column(name = "name", nullable = false, length = 120)
+  private String name;
 
-    @Column(name = "strategy_type", nullable = false, length = 32)
-    private String strategyType;
+  @Column(name = "strategy_type", nullable = false, length = 32)
+  private String strategyType;
 
-    @Column(name = "currency", nullable = false, length = 3)
-    private String currency;
+  @Column(name = "currency", nullable = false, length = 3)
+  private String currency;
 
-    @Column(name = "flat_fee", nullable = false, precision = 19, scale = 4)
-    private BigDecimal flatFee = BigDecimal.ZERO;
+  @Column(name = "flat_fee", nullable = false, precision = 19, scale = 4)
+  private BigDecimal flatFee = BigDecimal.ZERO;
 
-    @Column(name = "percentage_rate", nullable = false, precision = 9, scale = 6)
-    private BigDecimal percentageRate = BigDecimal.ZERO;
+  @Column(name = "percentage_rate", nullable = false, precision = 9, scale = 6)
+  private BigDecimal percentageRate = BigDecimal.ZERO;
 
-    @Column(name = "min_fee", nullable = false, precision = 19, scale = 4)
-    private BigDecimal minFee = BigDecimal.ZERO;
+  @Column(name = "min_fee", nullable = false, precision = 19, scale = 4)
+  private BigDecimal minFee = BigDecimal.ZERO;
 
-    @Column(name = "max_fee", precision = 19, scale = 4)
-    private BigDecimal maxFee;
+  @Column(name = "max_fee", precision = 19, scale = 4)
+  private BigDecimal maxFee;
 
-    @Column(name = "active", nullable = false)
-    private boolean active = true;
+  @Column(name = "active", nullable = false)
+  private boolean active = true;
 
-    @Column(name = "effective_from", nullable = false)
-    private OffsetDateTime effectiveFrom;
+  @Column(name = "effective_from", nullable = false)
+  private OffsetDateTime effectiveFrom;
 
-    @Column(name = "effective_to")
-    private OffsetDateTime effectiveTo;
+  @Column(name = "effective_to")
+  private OffsetDateTime effectiveTo;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private OffsetDateTime createdAt;
+  @Column(name = "created_at", nullable = false, updatable = false)
+  private OffsetDateTime createdAt;
 
-    @OneToMany(mappedBy = "feePolicy", cascade = CascadeType.ALL, orphanRemoval = true)
-    @OrderBy("priority ASC")
-    private List<FeeTierEntity> tiers = new ArrayList<>();
+  @OneToMany(mappedBy = "feePolicy", cascade = CascadeType.ALL, orphanRemoval = true)
+  @OrderBy("priority ASC")
+  private List<FeeTierEntity> tiers = new ArrayList<>();
 
-    @PrePersist
-    protected void onCreate() {
-        OffsetDateTime now = OffsetDateTime.now();
-        if (effectiveFrom == null) {
-            effectiveFrom = now;
-        }
-        if (createdAt == null) {
-            createdAt = now;
-        }
+  @PrePersist
+  protected void onCreate() {
+    OffsetDateTime now = OffsetDateTime.now();
+    if (effectiveFrom == null) {
+      effectiveFrom = now;
     }
-
-    public Long getId() {
-        return id;
+    if (createdAt == null) {
+      createdAt = now;
     }
+  }
 
-    public String getPolicyCode() {
-        return policyCode;
-    }
+  public Long getId() {
+    return id;
+  }
 
-    public void setPolicyCode(String policyCode) {
-        this.policyCode = policyCode;
-    }
+  public String getPolicyCode() {
+    return policyCode;
+  }
 
-    public String getName() {
-        return name;
-    }
+  public void setPolicyCode(String policyCode) {
+    this.policyCode = policyCode;
+  }
 
-    public void setName(String name) {
-        this.name = name;
-    }
+  public String getName() {
+    return name;
+  }
 
-    public String getStrategyType() {
-        return strategyType;
-    }
+  public void setName(String name) {
+    this.name = name;
+  }
 
-    public void setStrategyType(String strategyType) {
-        this.strategyType = strategyType;
-    }
+  public String getStrategyType() {
+    return strategyType;
+  }
 
-    public String getCurrency() {
-        return currency;
-    }
+  public void setStrategyType(String strategyType) {
+    this.strategyType = strategyType;
+  }
 
-    public void setCurrency(String currency) {
-        this.currency = currency;
-    }
+  public String getCurrency() {
+    return currency;
+  }
 
-    public BigDecimal getFlatFee() {
-        return flatFee;
-    }
+  public void setCurrency(String currency) {
+    this.currency = currency;
+  }
 
-    public void setFlatFee(BigDecimal flatFee) {
-        this.flatFee = flatFee;
-    }
+  public BigDecimal getFlatFee() {
+    return flatFee;
+  }
 
-    public BigDecimal getPercentageRate() {
-        return percentageRate;
-    }
+  public void setFlatFee(BigDecimal flatFee) {
+    this.flatFee = flatFee;
+  }
 
-    public void setPercentageRate(BigDecimal percentageRate) {
-        this.percentageRate = percentageRate;
-    }
+  public BigDecimal getPercentageRate() {
+    return percentageRate;
+  }
 
-    public BigDecimal getMinFee() {
-        return minFee;
-    }
+  public void setPercentageRate(BigDecimal percentageRate) {
+    this.percentageRate = percentageRate;
+  }
 
-    public void setMinFee(BigDecimal minFee) {
-        this.minFee = minFee;
-    }
+  public BigDecimal getMinFee() {
+    return minFee;
+  }
 
-    public BigDecimal getMaxFee() {
-        return maxFee;
-    }
+  public void setMinFee(BigDecimal minFee) {
+    this.minFee = minFee;
+  }
 
-    public void setMaxFee(BigDecimal maxFee) {
-        this.maxFee = maxFee;
-    }
+  public BigDecimal getMaxFee() {
+    return maxFee;
+  }
 
-    public boolean isActive() {
-        return active;
-    }
+  public void setMaxFee(BigDecimal maxFee) {
+    this.maxFee = maxFee;
+  }
 
-    public void setActive(boolean active) {
-        this.active = active;
-    }
+  public boolean isActive() {
+    return active;
+  }
 
-    public OffsetDateTime getEffectiveFrom() {
-        return effectiveFrom;
-    }
+  public void setActive(boolean active) {
+    this.active = active;
+  }
 
-    public void setEffectiveFrom(OffsetDateTime effectiveFrom) {
-        this.effectiveFrom = effectiveFrom;
-    }
+  public OffsetDateTime getEffectiveFrom() {
+    return effectiveFrom;
+  }
 
-    public OffsetDateTime getEffectiveTo() {
-        return effectiveTo;
-    }
+  public void setEffectiveFrom(OffsetDateTime effectiveFrom) {
+    this.effectiveFrom = effectiveFrom;
+  }
 
-    public void setEffectiveTo(OffsetDateTime effectiveTo) {
-        this.effectiveTo = effectiveTo;
-    }
+  public OffsetDateTime getEffectiveTo() {
+    return effectiveTo;
+  }
 
-    public OffsetDateTime getCreatedAt() {
-        return createdAt;
-    }
+  public void setEffectiveTo(OffsetDateTime effectiveTo) {
+    this.effectiveTo = effectiveTo;
+  }
 
-    public List<FeeTierEntity> getTiers() {
-        return tiers;
-    }
+  public OffsetDateTime getCreatedAt() {
+    return createdAt;
+  }
+
+  public List<FeeTierEntity> getTiers() {
+    return tiers;
+  }
 }
