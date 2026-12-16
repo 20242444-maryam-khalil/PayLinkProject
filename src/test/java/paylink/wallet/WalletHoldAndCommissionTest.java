@@ -96,4 +96,96 @@ class WalletHoldAndCommissionTest {
     assertEquals(0, BigDecimal.ZERO.compareTo(payerWallet.getPendingBalance()));
     assertEquals(0, new BigDecimal("14.0000").compareTo(agentWallet.getAvailableBalance()));
   }
+
+  @Test
+  void releaseHoldMovesPendingBalanceBackToAvailable() {
+    WalletEntity wallet = new WalletEntity();
+    wallet.setWalletCode("WAL-3001");
+    wallet.setCurrency("EGP");
+    wallet.setAvailableBalance(new BigDecimal("20.0000"));
+    wallet.setPendingBalance(new BigDecimal("80.0000"));
+    wallet.setStatus("ACTIVE");
+
+    when(walletRepository.findByWalletCodeForUpdate("WAL-3001")).thenReturn(Optional.of(wallet));
+    when(transactionRepository.save(any(TransactionEntity.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
+    when(ledgerEntryRepository.save(any(LedgerEntryEntity.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
+
+    WalletHoldAndCommissionService service =
+        new WalletHoldAndCommissionService(
+            walletRepository, transactionRepository, ledgerEntryRepository);
+
+    WalletOperationResult result =
+        service.releaseHold("WAL-3001", new BigDecimal("50.0000"), "REL-1");
+
+    assertEquals(0, new BigDecimal("70.0000").compareTo(result.availableBalance()));
+    assertEquals(0, new BigDecimal("30.0000").compareTo(result.pendingBalance()));
+  }
+
+  @Test
+  void releaseHoldExceedingPendingBalanceThrows() {
+    WalletEntity wallet = new WalletEntity();
+    wallet.setWalletCode("WAL-3002");
+    wallet.setCurrency("EGP");
+    wallet.setAvailableBalance(new BigDecimal("20.0000"));
+    wallet.setPendingBalance(new BigDecimal("25.0000"));
+    wallet.setStatus("ACTIVE");
+
+    when(walletRepository.findByWalletCodeForUpdate("WAL-3002")).thenReturn(Optional.of(wallet));
+
+    WalletHoldAndCommissionService service =
+        new WalletHoldAndCommissionService(
+            walletRepository, transactionRepository, ledgerEntryRepository);
+
+    assertThrows(
+        IllegalStateException.class,
+        () -> service.releaseHold("WAL-3002", new BigDecimal("30.0000"), "REL-2"));
+  }
+
+  @Test
+  void holdFundsRejectsZeroOrNegativeAmountAndInactiveWallet() {
+    WalletHoldAndCommissionService service =
+        new WalletHoldAndCommissionService(
+            walletRepository, transactionRepository, ledgerEntryRepository);
+
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> service.holdFunds("WAL-4001", BigDecimal.ZERO, "HOLD-ZERO"));
+
+    WalletEntity inactiveWallet = new WalletEntity();
+    inactiveWallet.setWalletCode("WAL-4001");
+    inactiveWallet.setStatus("FROZEN");
+    when(walletRepository.findByWalletCodeForUpdate("WAL-4001"))
+        .thenReturn(Optional.of(inactiveWallet));
+
+    assertThrows(
+        IllegalStateException.class,
+        () -> service.holdFunds("WAL-4001", new BigDecimal("10.0000"), "HOLD-FROZEN"));
+  }
+
+  @Test
+  void captureHoldWithoutFeeOrAgentSkipsCommission() {
+    WalletEntity payerWallet = new WalletEntity();
+    payerWallet.setWalletCode("WAL-PAYER-2");
+    payerWallet.setCurrency("EGP");
+    payerWallet.setAvailableBalance(BigDecimal.ZERO);
+    payerWallet.setPendingBalance(new BigDecimal("100.0000"));
+    payerWallet.setStatus("ACTIVE");
+
+    when(walletRepository.findByWalletCodeForUpdate("WAL-PAYER-2"))
+        .thenReturn(Optional.of(payerWallet));
+    when(transactionRepository.save(any(TransactionEntity.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
+
+    WalletHoldAndCommissionService service =
+        new WalletHoldAndCommissionService(
+            walletRepository, transactionRepository, ledgerEntryRepository);
+
+    WalletOperationResult result =
+        service.captureHoldWithAgentCommission(
+            "WAL-PAYER-2", null, new BigDecimal("100.0000"), null, "CAP-2");
+
+    assertEquals(0, BigDecimal.ZERO.compareTo(result.pendingBalance()));
+  }
 }
