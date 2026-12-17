@@ -17,9 +17,12 @@ public class IdempotencyService {
 
     @Transactional(readOnly = true)
     public Optional<IdempotencyRecordEntity> findExisting(String idempotencyKey, String requestHash) {
-        requireNonBlank(idempotencyKey, "idempotencyKey");
-        requireNonBlank(requestHash, "requestHash");
-
+        if (idempotencyKey == null || idempotencyKey.isBlank()) {
+            throw new IllegalArgumentException("idempotencyKey must not be blank");
+        }
+        if (requestHash == null || requestHash.isBlank()) {
+            throw new IllegalArgumentException("requestHash must not be blank");
+        }
         Optional<IdempotencyRecordEntity> existing = repository.findByIdempotencyKey(idempotencyKey);
         if (existing.isPresent()) {
             IdempotencyRecordEntity record = existing.get();
@@ -39,9 +42,12 @@ public class IdempotencyService {
                                          String paymentRef,
                                          PaymentStatus responseStatus,
                                          String responsePayload) {
-        requireNonBlank(idempotencyKey, "idempotencyKey");
-        requireNonBlank(requestHash, "requestHash");
-
+        if (idempotencyKey == null || idempotencyKey.isBlank()) {
+            throw new IllegalArgumentException("idempotencyKey must not be blank");
+        }
+        if (requestHash == null || requestHash.isBlank()) {
+            throw new IllegalArgumentException("requestHash must not be blank");
+        }
         IdempotencyRecordEntity record = new IdempotencyRecordEntity(
             idempotencyKey, requestHash, paymentRef, responseStatus, responsePayload
         );
@@ -50,12 +56,6 @@ public class IdempotencyService {
         } catch (DataIntegrityViolationException ex) {
             return findExisting(idempotencyKey, requestHash)
                 .orElseThrow(() -> ex);
-        }
-    }
-
-    private void requireNonBlank(String value, String fieldName) {
-        if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException(fieldName + " must not be blank");
         }
     }
 }
