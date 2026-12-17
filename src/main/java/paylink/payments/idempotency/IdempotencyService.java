@@ -1,11 +1,10 @@
 package paylink.payments.idempotency;
 
+import java.util.Optional;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import paylink.payments.state.PaymentStatus;
-
-import java.util.Optional;
 
 @Service
 public class IdempotencyService {
@@ -18,6 +17,9 @@ public class IdempotencyService {
 
     @Transactional(readOnly = true)
     public Optional<IdempotencyRecordEntity> findExisting(String idempotencyKey, String requestHash) {
+        requireNonBlank(idempotencyKey, "idempotencyKey");
+        requireNonBlank(requestHash, "requestHash");
+
         Optional<IdempotencyRecordEntity> existing = repository.findByIdempotencyKey(idempotencyKey);
         if (existing.isPresent()) {
             IdempotencyRecordEntity record = existing.get();
@@ -37,15 +39,23 @@ public class IdempotencyService {
                                          String paymentRef,
                                          PaymentStatus responseStatus,
                                          String responsePayload) {
+        requireNonBlank(idempotencyKey, "idempotencyKey");
+        requireNonBlank(requestHash, "requestHash");
+
         IdempotencyRecordEntity record = new IdempotencyRecordEntity(
             idempotencyKey, requestHash, paymentRef, responseStatus, responsePayload
         );
         try {
             return repository.saveAndFlush(record);
         } catch (DataIntegrityViolationException ex) {
-            // Concurrent duplicate request raced to insert the same key; return the winning record if hash matches.
             return findExisting(idempotencyKey, requestHash)
                 .orElseThrow(() -> ex);
+        }
+    }
+
+    private void requireNonBlank(String value, String fieldName) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(fieldName + " must not be blank");
         }
     }
 }
