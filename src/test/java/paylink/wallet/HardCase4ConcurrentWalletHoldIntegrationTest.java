@@ -1,31 +1,35 @@
 package paylink.wallet;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+
+import jakarta.persistence.EntityManager;
+import paylink.accounts.entity.AccountEntity;
+import paylink.accounts.entity.UserEntity;
 import paylink.wallet.entity.WalletEntity;
 import paylink.wallet.repository.WalletRepository;
 import paylink.wallet.service.WalletHoldAndCommissionService;
@@ -54,6 +58,10 @@ class HardCase4ConcurrentWalletHoldIntegrationTest {
     registry.add("spring.datasource.password", POSTGRES::getPassword);
   }
 
+  @Autowired private EntityManager entityManager;
+
+  @Autowired private TransactionTemplate transactionTemplate;
+
   @Autowired private WalletHoldAndCommissionService walletHoldAndCommissionService;
 
   @Autowired private WalletRepository walletRepository;
@@ -62,13 +70,34 @@ class HardCase4ConcurrentWalletHoldIntegrationTest {
   @DisplayName(
       "Hard Case #4 (DB Lock): Two concurrent 70.0000 holds on 100.0000 wallet allow exactly one hold and reject the other without negative balance")
   void concurrentHoldsOnInsufficientBalanceAllowOnlyOneHoldUnderDbLock() {
-    WalletEntity wallet = new WalletEntity();
-    wallet.setWalletCode(WALLET_CODE);
-    wallet.setCurrency("EGP");
-    wallet.setAvailableBalance(INITIAL_AVAILABLE);
-    wallet.setPendingBalance(new BigDecimal("0.0000"));
-    wallet.setStatus("ACTIVE");
-    walletRepository.saveAndFlush(wallet);
+    transactionTemplate.executeWithoutResult(
+        status -> {
+          UserEntity user = new UserEntity();
+          user.setExternalRef("USR-4401");
+          user.setFullName("Test User");
+          user.setEmail("test-4401@paylink.local");
+          user.setStatus("ACTIVE");
+          entityManager.persist(user);
+
+          AccountEntity account = new AccountEntity();
+          account.setUser(user);
+          account.setAccountNumber("ACC-4401");
+          account.setAccountType("CONSUMER");
+          account.setCurrency("EGP");
+          account.setStatus("ACTIVE");
+          entityManager.persist(account);
+
+          entityManager.flush();
+
+          WalletEntity wallet = new WalletEntity();
+          wallet.setAccount(account);
+          wallet.setWalletCode(WALLET_CODE);
+          wallet.setCurrency("EGP");
+          wallet.setAvailableBalance(INITIAL_AVAILABLE);
+          wallet.setPendingBalance(new BigDecimal("0.0000"));
+          wallet.setStatus("ACTIVE");
+          entityManager.persist(wallet);
+        });
 
     assertTimeoutPreemptively(
         Duration.ofSeconds(15),
@@ -108,9 +137,11 @@ class HardCase4ConcurrentWalletHoldIntegrationTest {
                     + failedOutcome.failure());
 
             WalletEntity persisted =
-                walletRepository
-                    .findByWalletCodeForUpdate(WALLET_CODE)
-                    .orElseThrow();
+                transactionTemplate.execute(
+                    status ->
+                        walletRepository
+                            .findByWalletCodeForUpdate(WALLET_CODE)
+                            .orElseThrow());
 
             BigDecimal nonNegativeFloor = BigDecimal.ZERO;
             assertTrue(
