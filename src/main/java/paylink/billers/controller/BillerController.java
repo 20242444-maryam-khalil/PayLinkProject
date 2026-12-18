@@ -36,9 +36,42 @@ public class BillerController {
 
   public BillerController(FeeStrategyResolver feeStrategyResolver) {
     this.feeStrategyResolver = feeStrategyResolver;
-    catalog.put("ELECTRO_CO", new BillerCatalogItem("ELECTRO_CO", "ElectroCo", "REST_JSON", "v2", "meterNumber", bd("5.0000"), bd("10000.0000"), "ELECTRO_FLAT", true));
-    catalog.put("AQUA_CO", new BillerCatalogItem("AQUA_CO", "AquaCo", "SOAP_XML", "v1", "accountNumber", bd("5.0000"), bd("10000.0000"), "AQUA_FLAT", true));
-    catalog.put("TOPUP_NET", new BillerCatalogItem("TOPUP_NET", "TopUpNet", "REST_ASYNC", "v1", "phoneNumber", bd("5.0000"), bd("10000.0000"), "TOPUP_PCT", true));
+    catalog.put(
+        "ELECTRO_CO",
+        new BillerCatalogItem(
+            "ELECTRO_CO",
+            "ElectroCo",
+            "REST_JSON",
+            "v2",
+            "meterNumber",
+            bd("5.0000"),
+            bd("10000.0000"),
+            "ELECTRO_FLAT",
+            true));
+    catalog.put(
+        "AQUA_CO",
+        new BillerCatalogItem(
+            "AQUA_CO",
+            "AquaCo",
+            "SOAP_XML",
+            "v1",
+            "accountNumber",
+            bd("5.0000"),
+            bd("10000.0000"),
+            "AQUA_FLAT",
+            true));
+    catalog.put(
+        "TOPUP_NET",
+        new BillerCatalogItem(
+            "TOPUP_NET",
+            "TopUpNet",
+            "REST_ASYNC",
+            "v1",
+            "phoneNumber",
+            bd("5.0000"),
+            bd("10000.0000"),
+            "TOPUP_PCT",
+            true));
   }
 
   @GetMapping
@@ -56,9 +89,17 @@ public class BillerController {
   public ResponseEntity<BillerCatalogItem> disable(@PathVariable String billerCode) {
     BillerCatalogItem existing = catalog.get(billerCode.toUpperCase());
     if (existing == null) return ResponseEntity.notFound().build();
-    BillerCatalogItem updated = new BillerCatalogItem(
-        existing.billerCode(), existing.name(), existing.protocol(), existing.apiVersion(),
-        existing.requiredField(), existing.minAmount(), existing.maxAmount(), existing.feePolicyCode(), false);
+    BillerCatalogItem updated =
+        new BillerCatalogItem(
+            existing.billerCode(),
+            existing.name(),
+            existing.protocol(),
+            existing.apiVersion(),
+            existing.requiredField(),
+            existing.minAmount(),
+            existing.maxAmount(),
+            existing.feePolicyCode(),
+            false);
     catalog.put(updated.billerCode(), updated);
     return ResponseEntity.ok(updated);
   }
@@ -71,7 +112,8 @@ public class BillerController {
     BillerCatalogItem item = catalog.get(billerCode.toUpperCase());
     String policy = item != null ? item.feePolicyCode() : "ELECTRO_FLAT";
     BigDecimal fee = feeStrategyResolver.calculateForPolicy(policy, amount);
-    return ResponseEntity.ok(new InquiryResponse(billerCode, subscriberRef, amount, fee, amount.add(fee), "EGP"));
+    return ResponseEntity.ok(
+        new InquiryResponse(billerCode, subscriberRef, amount, fee, amount.add(fee), "EGP"));
   }
 
   private static BigDecimal bd(String v) {

@@ -203,6 +203,8 @@ public class PaymentService {
         String reason = "Biller refused payment: " + billerResponse.message();
         payment.setFailureReason(reason);
         context.markFailed(reason + "; hold released under ref " + cmd.paymentRef());
+        // Brief 2.5: Failed -> Refunded once the hold is released back to the wallet.
+        context.markRefunded("Hold released to wallet under ref " + cmd.paymentRef());
         message = "Payment failed and hold released: " + billerResponse.message();
         eventPublisher.publishEvent(
             new PaymentFailedEvent(
@@ -216,6 +218,11 @@ public class PaymentService {
                 true,
                 reason,
                 now));
+      }
+      case ACCEPTED -> {
+        // Asynchronous biller (TopUpNet): the payment stays SENT_TO_BILLER with funds held until
+        // the biller's callback confirms or refuses it (FR-14).
+        message = "Payment accepted by biller; waiting for asynchronous confirmation";
       }
       case TIMEOUT -> {
         // FR-13 / hard case 2: on timeout the payment becomes UNKNOWN, money stays held, and the
@@ -349,7 +356,9 @@ public class PaymentService {
   public enum BillerOutcome {
     CONFIRMED,
     REFUSED,
-    TIMEOUT
+    TIMEOUT,
+    /** Asynchronous biller (TopUpNet): accepted now, final result arrives by callback. */
+    ACCEPTED
   }
 
   public record BillerPaymentResponse(BillerOutcome outcome, String message) {}

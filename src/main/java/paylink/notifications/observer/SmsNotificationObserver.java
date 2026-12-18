@@ -13,14 +13,23 @@ public class SmsNotificationObserver implements NotificationChannelObserver {
   private volatile boolean providerDown = false;
   private final Map<String, DeliveryRecord> records = new ConcurrentHashMap<>();
 
-  public void setProviderDown(boolean providerDown) { this.providerDown = providerDown; }
-  public DeliveryRecord getRecord(String paymentRef) { return records.get(paymentRef); }
+  public void setProviderDown(boolean providerDown) {
+    this.providerDown = providerDown;
+  }
 
-  @Override public String channel() { return "SMS"; }
+  public DeliveryRecord getRecord(String paymentRef) {
+    return records.get(paymentRef);
+  }
+
+  @Override
+  public String channel() {
+    return "SMS";
+  }
 
   @Override
   public void onPaymentCompleted(PaymentCompletedEvent event) {
-    deliverWithRetry(event.paymentRef(), "COMPLETED " + event.totalAmount() + " " + event.currency());
+    deliverWithRetry(
+        event.paymentRef(), "COMPLETED " + event.totalAmount() + " " + event.currency());
   }
 
   @Override

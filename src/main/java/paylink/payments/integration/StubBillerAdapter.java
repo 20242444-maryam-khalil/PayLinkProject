@@ -3,17 +3,22 @@ package paylink.payments.integration;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.TimeoutException;
-
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
-
 import paylink.payments.service.PaymentService.BillerOutcome;
 import paylink.payments.service.PaymentService.BillerPaymentRequest;
 import paylink.payments.service.PaymentService.BillerPaymentResponse;
 import paylink.payments.service.PaymentService.BillerPort;
+
+/**
+ * Default {@link BillerPort}: a deterministic in-process stub.
+ *
+ * <p>This used to be {@code @Profile("stub")}, so with no profile active there was no BillerPort
+ * bean at all and the application context (and every {@code @SpringBootTest}) failed to start with
+ * NoSuchBeanDefinitionException. It is now always registered. When a real routing adapter is added
+ * and marked {@code @Primary}, that bean takes precedence and this stub simply stays unused.
+ */
 @Component
-@Profile("stub")
 public class StubBillerAdapter implements BillerPort {
 
   private final long responseDelayMillis;
