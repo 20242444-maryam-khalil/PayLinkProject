@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PayLink Quick Test UI</title>
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, sans-serif;
+      color: #1f2937;
+      background: #f3f4f6;
+    }
+    body { margin: 0; padding: 24px; max-width: 1100px; margin-inline: auto; }
+    h1 { margin: 0 0 16px; font-size: 1.5rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .card {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1.05rem; }
+    label { display: block; font-size: 0.8rem; color: #4b5563; margin-top: 8px; }
+    input, select, textarea {
+      width: 100%;
+      box-sizing: border-box;
+      margin-top: 4px;
+      padding: 7px 9px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+    .row { display: flex; gap: 8px; }
+    .row > div { flex: 1; }
+    button {
+      margin-top: 12px;
+      padding: 8px 14px;
+      border: none;
+      border-radius: 6px;
+      background: #2563eb;
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    button:hover { background: #1d4ed8; }
+    button.secondary { background: #4b5563; }
+    button.danger { background: #dc2626; }
+    button.success { background: #16a34a; }
+    .output {
+      margin-top: 20px;
+      background: #111827;
+      color: #f9fafb;
+      padding: 16px;
+      border-radius: 10px;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 0.82rem;
+      white-space: pre-wrap;
+      overflow-x: auto;
+      min-height: 120px;
+    }
+    .status-badge {
+      display: inline-block;
+      margin-bottom: 8px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: #374151;
+    }
+    .ok { background: #15803d; }
+    .err { background: #b91c1c; }
+    .hint { font-size: 0.75rem; color: #6b7280; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <h1>PayLink Quick Test UI</h1>
+
+  <div class="card" style="margin-bottom: 16px;">
+    <div class="row">
+      <div>
+        <label>Base URL</label>
+        <input id="baseUrl" value="" placeholder="Same origin (leave blank) or http://localhost:8080" />
+      </div>
+      <div>
+        <label>Quick links</label>
+        <div class="hint" style="margin-top: 10px;">
+          <a href="/swagger-ui.html" target="_blank">Open Swagger UI</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- 1. Initiate Payment -->
+    <div class="card">
+      <h2>1. Initiate Payment (POST /api/payments)</h2>
+      <div class="row">
+        <div>
+          <label>Idempotency-Key</label>
+          <input id="pIdemKey" value="idem-001" />
+        </div>
+        <div>
+          <label>paymentRef</label>
+          <input id="pRef" value="PAY-1001" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>accountId (UUID)</label>
+          <input id="pAccountId" value="00000000-0000-0000-0000-000000000001" />
+        </div>
+        <div>
+          <label>walletId (UUID)</label>
+          <input id="pWalletId" value="00000000-0000-0000-0000-000000000002" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>walletCode</label>
+          <input id="pWalletCode" value="WAL-1001" />
+        </div>
+        <div>
+          <label>agentId (optional, FR-17)</label>
+          <input id="pAgentId" placeholder="e.g. 5" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>agentWalletCode (optional)</label>
+          <input id="pAgentWallet" placeholder="e.g. AGENT-WAL-1" />
+        </div>
+        <div>
+          <label>verificationTier</label>
+          <select id="pTier">
+            <option value="BASIC">BASIC</option>
+            <option value="VERIFIED">VERIFIED</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>billerCode</label>
+          <input id="pBillerCode" value="ELECTROCO" />
+        </div>
+        <div>
+          <label>billerAccountRef</label>
+          <input id="pBillerAcc" value="METER-9988" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>billAmount</label>
+          <input id="pBillAmt" type="number" step="0.01" value="100.00" />
+        </div>
+        <div>
+          <label>feeAmount</label>
+          <input id="pFeeAmt" type="number" step="0.01" value="2.50" />
+        </div>
+        <div>
+          <label>currency</label>
+          <input id="pCurrency" value="EGP" />
+        </div>
+      </div>
+      <label>requestHash</label>
+      <input id="pHash" value="hash-001" />
+      <button onclick="initiatePayment()">Send Payment</button>
+    </div>
+
+    <!-- 2. Lookup / History / Support Search -->
+    <div class="card">
+      <h2>2. Status, History &amp; Support Search</h2>
+      <label>paymentRef</label>
+      <input id="lRef" value="PAY-1001" />
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <button class="secondary" onclick="callApi('GET', '/api/payments/' + enc('lRef'))">Status</button>
+        <button class="secondary" onclick="callApi('GET', '/api/payments/' + enc('lRef') + '/history')">History</button>
+        <button onclick="callApi('GET', '/api/support/payments/' + enc('lRef'))">Support Search (FR-20)</button>
+      </div>
+
+      <hr style="margin: 18px 0; border: 0; border-top: 1px solid #e5e7eb;" />
+
+      <h2>3. Reconcile UNKNOWN Payment</h2>
+      <div class="row">
+        <div>
+          <label>outcome</label>
+          <select id="recOutcome">
+            <option value="CONFIRMED">CONFIRMED</option>
+            <option value="REFUSED">REFUSED</option>
+          </select>
+        </div>
+        <div>
+          <label>reviewerId</label>
+          <input id="recReviewer" value="admin@paylink.local" />
+        </div>
+      </div>
+      <label>note</label>
+      <input id="recNote" value="Verified with biller" />
+      <button class="secondary" onclick="reconcilePayment()">Reconcile</button>
+    </div>
+
+    <!-- 3. Refunds -->
+    <div class="card">
+      <h2>4. Refund Workflow (FR-27)</h2>
+      <label>paymentRef (for creating refund)</label>
+      <input id="rRef" value="PAY-1001" />
+      <div class="row">
+        <div>
+          <label>requestedBy</label>
+          <input id="rBy" value="customer-1" />
+        </div>
+        <div>
+          <label>reason</label>
+          <input id="rReason" value="Duplicate bill" />
+        </div>
+      </div>
+      <button onclick="createRefund()">Create Refund Request</button>
+
+      <hr style="margin: 18px 0; border: 0; border-top: 1px solid #e5e7eb;" />
+
+      <label>refundId (UUID)</label>
+      <input id="rId" placeholder="Paste refund id from response" />
+      <div class="row">
+        <div>
+          <label>reviewerId</label>
+          <input id="rReviewer" value="1" />
+        </div>
+        <div>
+          <label>review note</label>
+          <input id="rNote" value="Approved by support" />
+        </div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="success" onclick="reviewRefund('approve')">Approve</button>
+        <button class="danger" onclick="reviewRefund('reject')">Reject</button>
+      </div>
+    </div>
+
+    <!-- 4. Billers & Reconciliation -->
+    <div class="card">
+      <h2>5. Billers &amp; Discrepancies</h2>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <button class="secondary" onclick="callApi('GET', '/api/billers')">List Billers</button>
+        <button class="secondary" onclick="callApi('GET', '/api/reconciliation/discrepancies')">Reconciliation Discrepancies</button>
+      </div>
+      <p class="hint">
+        Tips:<br />
+        • Re-send <strong>Initiate Payment</strong> with the same <code>Idempotency-Key</code> and <code>requestHash</code> to test replay, or change <code>requestHash</code> to trigger <strong>409</strong>.<br />
+        • Try approving/creating a refund on a non-<code>COMPLETED</code> payment to trigger <strong>422</strong>.
+      </p>
+    </div>
+  </div>
+
+  <div class="output">
+    <div id="statusBadge" class="status-badge">Ready</div>
+    <div id="responseBody">Click any button above to call the API.</div>
+  </div>
+
+  <script>
+    const val = (id) => document.getElementById(id).value.trim();
+    const enc = (id) => encodeURIComponent(val(id));
+    const base = () => val('baseUrl').replace(/\/$/, '');
+
+    async function callApi(method, path, body = null, extraHeaders = {}) {
+      const badge = document.getElementById('statusBadge');
+      const out = document.getElementById('responseBody');
+      badge.className = 'status-badge';
+      badge.textContent = `${method} ${path} ...`;
+      out.textContent = '';
+
+      try {
+        const res = await fetch(base() + path, {
+          method,
+          headers: {
+            'Content-Type': 'application/json',
+            ...extraHeaders,
+          },
+          body: body ? JSON.stringify(body) : undefined,
+        });
+        const text = await res.text();
+        badge.className = 'status-badge ' + (res.ok ? 'ok' : 'err');
+        badge.textContent = `${method} ${path} -> ${res.status} ${res.statusText}`;
+        try {
+          const parsed = JSON.parse(text);
+          out.textContent = JSON.stringify(parsed, null, 2);
+          if (parsed && parsed.id && path.includes('/refunds') && method === 'POST') {
+            document.getElementById('rId').value = parsed.id;
+          }
+        } catch {
+          out.textContent = text || '(empty body)';
+        }
+      } catch (err) {
+        badge.className = 'status-badge err';
+        badge.textContent = 'NETWORK ERROR';
+        out.textContent = String(err);
+      }
+    }
+
+    function initiatePayment() {
+      const agentIdRaw = val('pAgentId');
+      const payload = {
+        paymentRef: val('pRef'),
+        requestHash: val('pHash'),
+        accountId: val('pAccountId'),
+        walletId: val('pWalletId'),
+        walletCode: val('pWalletCode'),
+        agentId: agentIdRaw ? Number(agentIdRaw) : null,
+        agentWalletCode: val('pAgentWallet') || null,
+        verificationTier: val('pTier'),
+        accountBlocked: false,
+        billerCode: val('pBillerCode'),
+        billerAccountRef: val('pBillerAcc'),
+        billAmount: Number(val('pBillAmt')),
+        feeAmount: Number(val('pFeeAmt')),
+        currency: val('pCurrency'),
+        spentTodayAmount: 0,
+        recentPaymentTimestamps: [],
+      };
+      callApi('POST', '/api/payments', payload, { 'Idempotency-Key': val('pIdemKey') });
+    }
+
+    function reconcilePayment() {
+      callApi('POST', '/api/payments/' + enc('lRef') + '/reconcile', {
+        outcome: val('recOutcome'),
+        reviewerId: val('recReviewer'),
+        note: val('recNote'),
+      });
+    }
+
+    function createRefund() {
+      callApi('POST', '/api/payments/' + enc('rRef') + '/refunds', {
+        requestedBy: val('rBy'),
+        reason: val('rReason'),
+      });
+    }
+
+    function reviewRefund(action) {
+      callApi('POST', '/api/refunds/' + enc('rId') + '/' + action, {
+        reviewerId: val('rReviewer'),
+        note: val('rNote'),
+      });
+    }
+  </script>
+</body>
+</html>

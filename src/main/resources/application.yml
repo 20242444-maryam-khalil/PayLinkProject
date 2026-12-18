@@ -15,3 +15,13 @@ management:
     web:
       exposure:
         include: health
+
+paylink:
+  fraud:
+    min-single-payment: 5.0000
+    max-single-payment: 10000.0000
+    daily-limit-basic: 2000.0000
+    daily-limit-verified: 25000.0000
+    velocity-max-attempts: 5
+    velocity-window: 60s
+    velocity-block-duration: 10m

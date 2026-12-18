@@ -1,0 +1,660 @@
+.
+├── docker-compose.yml
+├── Dockerfile
+├── .dockerignore
+├── docs
+│   ├── adr
+│   ├── designs
+│   │   ├── PayLink_Design_Diagrams_Merged.pdf
+│   │   └── paylink_phase_1_design_pack_mermaid_source.md
+│   ├── prompt-log
+│   │   ├── AI Prompt Log - PayLink.pdf
+│   │   └── PayLink Phase 1 Design Pack & Prompt Log.pdf
+│   └── requirements
+│       ├── PayLink AI Interaction Log & Decisions.pdf
+│       ├── PayLink Requirements Pack.pdf
+│       └── paylink_requirements_specification (1).md
+├── .env.example
+├── .github
+│   └── workflows
+│       └── ci.yml
+├── .gitignore
+├── [Help
+├── pom.xml
+├── README.md
+├── src
+│   ├── main
+│   │   ├── java
+│   │   │   └── paylink
+│   │   │       ├── accounts
+│   │   │       │   └── entity
+│   │   │       │       ├── AccountEntity.java
+│   │   │       │       └── UserEntity.java
+│   │   │       ├── admin
+│   │   │       │   ├── controller
+│   │   │       │   │   └── AdminController.java
+│   │   │       │   ├── entity
+│   │   │       │   │   └── AdminAuditLogEntity.java
+│   │   │       │   ├── repository
+│   │   │       │   │   └── AdminAuditLogRepository.java
+│   │   │       │   └── service
+│   │   │       │       ├── AdminStatsService.java
+│   │   │       │       └── AuditLogService.java
+│   │   │       ├── fees
+│   │   │       │   ├── AccountTierLimitService.java
+│   │   │       │   ├── entity
+│   │   │       │   │   ├── FeeAssessmentEntity.java
+│   │   │       │   │   ├── FeePolicyEntity.java
+│   │   │       │   │   └── FeeTierEntity.java
+│   │   │       │   ├── repository
+│   │   │       │   │   └── FeePolicyRepository.java
+│   │   │       │   └── strategy
+│   │   │       │       ├── FeeCalculationRequest.java
+│   │   │       │       ├── FeeStrategy.java
+│   │   │       │       ├── FeeStrategyResolver.java
+│   │   │       │       ├── FixedFeeStrategy.java
+│   │   │       │       ├── PercentageFeeStrategy.java
+│   │   │       │       ├── PromotionalFeeStrategy.java
+│   │   │       │       └── TieredFeeStrategy.java
+│   │   │       ├── fraud
+│   │   │       │   ├── AccountVerificationTier.java
+│   │   │       │   ├── chain
+│   │   │       │   │   ├── BillerActiveCheckHandler.java
+│   │   │       │   │   ├── BlockedAccountCheckHandler.java
+│   │   │       │   │   ├── DailyTierLimitCheckHandler.java
+│   │   │       │   │   ├── FraudChainNext.java
+│   │   │       │   │   ├── FraudCheckChain.java
+│   │   │       │   │   ├── FraudCheckHandler.java
+│   │   │       │   │   ├── .LCK.java~
+│   │   │       │   │   ├── SinglePaymentLimitCheckHandler.java
+│   │   │       │   │   └── VelocityCheckHandler.java
+│   │   │       │   ├── FraudChainConfiguration.java
+│   │   │       │   ├── FraudCheckRequest.java
+│   │   │       │   ├── FraudCheckResult.java
+│   │   │       │   ├── FraudProperties.java
+│   │   │       │   ├── FraudRequestBuilder.java
+│   │   │       │   └── FraudThresholds.java
+│   │   │       ├── ledger
+│   │   │       │   ├── entity
+│   │   │       │   │   ├── LedgerEntryEntity.java
+│   │   │       │   │   └── TransactionEntity.java
+│   │   │       │   └── repository
+│   │   │       │       ├── LedgerEntryRepository.java
+│   │   │       │       └── TransactionRepository.java
+│   │   │       ├── PayLinkApplication.java
+│   │   │       ├── payments
+│   │   │       │   ├── controller
+│   │   │       │   │   ├── PayLinkGlobalExceptionHandler.java
+│   │   │       │   │   ├── PaymentController.java
+│   │   │       │   │   └── SupportPaymentController.java
+│   │   │       │   ├── entity
+│   │   │       │   │   ├── PaymentEntity.java
+│   │   │       │   │   └── PaymentStateHistoryEntity.java
+│   │   │       │   ├── event
+│   │   │       │   │   ├── .LCK.java~
+│   │   │       │   │   ├── PaymentCompletedEvent.java
+│   │   │       │   │   ├── PaymentFailedEvent.java
+│   │   │       │   │   └── PaymentProcessingEvent.java
+│   │   │       │   ├── idempotency
+│   │   │       │   │   ├── IdempotencyConflictException.java
+│   │   │       │   │   ├── IdempotencyRecordEntity.java
+│   │   │       │   │   ├── IdempotencyRecordRepository.java
+│   │   │       │   │   └── IdempotencyService.java
+│   │   │       │   ├── JpaPaymentLookupAdapter.java
+│   │   │       │   ├── PaymentLookupPort.java
+│   │   │       │   ├── PaymentNotFoundException.java
+│   │   │       │   ├── repository
+│   │   │       │   │   └── PaymentStateHistoryRepository.java
+│   │   │       │   ├── service
+│   │   │       │   │   ├── PaymentService.java
+│   │   │       │   │   ├── PaymentSettlementService.java
+│   │   │       │   │   ├── SupportSearchService.java
+│   │   │       │   │   └── UnknownPaymentReconciliationJob.java
+│   │   │       │   └── state
+│   │   │       │       ├── CompletedState.java
+│   │   │       │       ├── FailedState.java
+│   │   │       │       ├── FundsHeldState.java
+│   │   │       │       ├── InitiatedState.java
+│   │   │       │       ├── InvalidPaymentStateTransitionException.java
+│   │   │       │       ├── PaymentContext.java
+│   │   │       │       ├── PaymentStateHistoryAppender.java
+│   │   │       │       ├── PaymentState.java
+│   │   │       │       ├── PaymentStateRegistry.java
+│   │   │       │       ├── PaymentStatus.java
+│   │   │       │       ├── RefundedState.java
+│   │   │       │       ├── RejectedState.java
+│   │   │       │       ├── SentToBillerState.java
+│   │   │       │       └── UnknownState.java
+│   │   │       ├── refunds
+│   │   │       │   ├── controller
+│   │   │       │   │   └── RefundController.java
+│   │   │       │   ├── dto
+│   │   │       │   │   ├── CreateRefundRequest.java
+│   │   │       │   │   ├── .LCK.java~
+│   │   │       │   │   ├── PaymentHistoryEntryDto.java
+│   │   │       │   │   ├── RefundResponse.java
+│   │   │       │   │   ├── ReviewRefundRequest.java
+│   │   │       │   │   ├── SupportBillerSummaryDto.java
+│   │   │       │   │   ├── SupportCustomerSummaryDto.java
+│   │   │       │   │   ├── SupportLedgerEntryDto.java
+│   │   │       │   │   ├── SupportPaymentDetailsResponse.java
+│   │   │       │   │   └── SupportRetryAttemptDto.java
+│   │   │       │   ├── RefundRequestEntity.java
+│   │   │       │   ├── RefundRequestRepository.java
+│   │   │       │   ├── RefundStatus.java
+│   │   │       │   └── service
+│   │   │       │       ├── JpaReviewerLookupAdapter.java
+│   │   │       │       ├── JpaWalletRefundAdapter.java
+│   │   │       │       └── RefundService.java
+│   │   │       └── wallet
+│   │   │           ├── controller
+│   │   │           │   └── WalletController.java
+│   │   │           ├── entity
+│   │   │           │   └── WalletEntity.java
+│   │   │           ├── repository
+│   │   │           │   └── WalletRepository.java
+│   │   │           └── service
+│   │   │               ├── WalletHoldAndCommissionService.java
+│   │   │               ├── WalletOperationResult.java
+│   │   │               └── WalletTopUpService.java
+│   │   └── resources
+│   │       ├── application.yml
+│   │       └── db
+│   │           └── migration
+│   │               ├── V1__core_accounts_and_wallets.sql
+│   │               ├── V2__immutable_ledger_and_transactions.sql
+│   │               ├── V3__fees_rules_and_admin_audit.sql
+│   │               ├── V4__payments_state_history_and_idempotency.sql
+│   │               └── V5__refund_requests.sql
+│   └── test
+│       └── java
+│           └── paylink
+│               ├── admin
+│               │   ├── AdminStatsAndAuditLogTest.java
+│               │   └── controller
+│               │       └── AdminControllerTest.java
+│               ├── fees
+│               │   ├── AccountTierLimitServiceTest.java
+│               │   └── WalletTopUpAndTieredFeeTddTest.java
+│               ├── fraud
+│               │   └── FraudCheckChainTest.java
+│               ├── payments
+│               │   ├── HardCase1IdempotencyTest.java
+│               │   ├── HardCase2BillerTimeoutUnknownTest.java
+│               │   ├── HardCase4PaymentConcurrencyTest.java
+│               │   └── idempotency
+│               │       └── IdempotencyServiceValidationTest.java
+│               └── wallet
+│                   ├── HardCase4ConcurrentWalletHoldIntegrationTest.java
+│                   └── WalletHoldAndCommissionTest.java
+├── target
+│   ├── classes
+│   │   ├── application.yml
+│   │   ├── db
+│   │   │   └── migration
+│   │   │       ├── V1__core_accounts_and_wallets.sql
+│   │   │       ├── V2__immutable_ledger_and_transactions.sql
+│   │   │       ├── V3__fees_rules_and_admin_audit.sql
+│   │   │       ├── V4__payments_state_history_and_idempotency.sql
+│   │   │       └── V5__refund_requests.sql
+│   │   └── paylink
+│   │       ├── accounts
+│   │       │   └── entity
+│   │       │       ├── AccountEntity.class
+│   │       │       └── UserEntity.class
+│   │       ├── admin
+│   │       │   ├── controller
+│   │       │   │   ├── AdminController$ConfigUpdateRequest.class
+│   │       │   │   └── AdminController.class
+│   │       │   ├── entity
+│   │       │   │   └── AdminAuditLogEntity.class
+│   │       │   ├── repository
+│   │       │   │   └── AdminAuditLogRepository.class
+│   │       │   └── service
+│   │       │       ├── AdminStatsService$DailyStatsSummary.class
+│   │       │       ├── AdminStatsService.class
+│   │       │       └── AuditLogService.class
+│   │       ├── fees
+│   │       │   ├── AccountTierLimitService.class
+│   │       │   ├── entity
+│   │       │   │   ├── FeeAssessmentEntity.class
+│   │       │   │   ├── FeePolicyEntity.class
+│   │       │   │   └── FeeTierEntity.class
+│   │       │   ├── repository
+│   │       │   │   └── FeePolicyRepository.class
+│   │       │   └── strategy
+│   │       │       ├── FeeCalculationRequest.class
+│   │       │       ├── FeeStrategy.class
+│   │       │       ├── FeeStrategyResolver.class
+│   │       │       ├── FixedFeeStrategy.class
+│   │       │       ├── PercentageFeeStrategy.class
+│   │       │       ├── PromotionalFeeStrategy.class
+│   │       │       └── TieredFeeStrategy.class
+│   │       ├── fraud
+│   │       │   ├── AccountVerificationTier.class
+│   │       │   ├── chain
+│   │       │   │   ├── BillerActiveCheckHandler.class
+│   │       │   │   ├── BlockedAccountCheckHandler.class
+│   │       │   │   ├── DailyTierLimitCheckHandler.class
+│   │       │   │   ├── FraudChainNext.class
+│   │       │   │   ├── FraudCheckChain.class
+│   │       │   │   ├── FraudCheckHandler.class
+│   │       │   │   ├── .LCK.java~
+│   │       │   │   ├── SinglePaymentLimitCheckHandler.class
+│   │       │   │   └── VelocityCheckHandler.class
+│   │       │   ├── FraudChainConfiguration.class
+│   │       │   ├── FraudCheckRequest.class
+│   │       │   ├── FraudCheckResult.class
+│   │       │   ├── FraudProperties.class
+│   │       │   ├── FraudRequestBuilder$FraudAccountSnapshot.class
+│   │       │   ├── FraudRequestBuilder$FraudAccountSnapshotPort.class
+│   │       │   ├── FraudRequestBuilder$FraudPaymentHistoryPort.class
+│   │       │   ├── FraudRequestBuilder.class
+│   │       │   └── FraudThresholds.class
+│   │       ├── ledger
+│   │       │   ├── entity
+│   │       │   │   ├── LedgerEntryEntity.class
+│   │       │   │   └── TransactionEntity.class
+│   │       │   └── repository
+│   │       │       ├── LedgerEntryRepository.class
+│   │       │       └── TransactionRepository.class
+│   │       ├── PayLinkApplication.class
+│   │       ├── payments
+│   │       │   ├── controller
+│   │       │   │   ├── PayLinkGlobalExceptionHandler$ApiErrorResponse.class
+│   │       │   │   ├── PayLinkGlobalExceptionHandler.class
+│   │       │   │   ├── PaymentController$InitiatePaymentRequest.class
+│   │       │   │   ├── PaymentController$PaymentStatusResponse.class
+│   │       │   │   ├── PaymentController$ReconcilePaymentRequest.class
+│   │       │   │   ├── PaymentController.class
+│   │       │   │   └── SupportPaymentController.class
+│   │       │   ├── entity
+│   │       │   │   ├── PaymentEntity.class
+│   │       │   │   └── PaymentStateHistoryEntity.class
+│   │       │   ├── event
+│   │       │   │   ├── .LCK.java~
+│   │       │   │   ├── PaymentCompletedEvent.class
+│   │       │   │   ├── PaymentFailedEvent.class
+│   │       │   │   └── PaymentProcessingEvent.class
+│   │       │   ├── idempotency
+│   │       │   │   ├── IdempotencyConflictException.class
+│   │       │   │   ├── IdempotencyRecordEntity.class
+│   │       │   │   ├── IdempotencyRecordRepository.class
+│   │       │   │   ├── IdempotencyService$ReservationResult.class
+│   │       │   │   └── IdempotencyService.class
+│   │       │   ├── JpaPaymentLookupAdapter.class
+│   │       │   ├── PaymentLookupPort.class
+│   │       │   ├── PaymentNotFoundException.class
+│   │       │   ├── repository
+│   │       │   │   └── PaymentStateHistoryRepository.class
+│   │       │   ├── service
+│   │       │   │   ├── PaymentService$BillerOutcome.class
+│   │       │   │   ├── PaymentService$BillerPaymentRequest.class
+│   │       │   │   ├── PaymentService$BillerPaymentResponse.class
+│   │       │   │   ├── PaymentService$BillerPort.class
+│   │       │   │   ├── PaymentService$PaymentProcessResult.class
+│   │       │   │   ├── PaymentService$ProcessPaymentCommand.class
+│   │       │   │   ├── PaymentService.class
+│   │       │   │   ├── PaymentSettlementService.class
+│   │       │   │   ├── SupportSearchService$SupportSearchEnrichmentPort.class
+│   │       │   │   ├── SupportSearchService.class
+│   │       │   │   ├── UnknownPaymentReconciliationJob$1.class
+│   │       │   │   ├── UnknownPaymentReconciliationJob$ScheduledUnknownPayment.class
+│   │       │   │   ├── UnknownPaymentReconciliationJob$UnknownPaymentLookupPort.class
+│   │       │   │   └── UnknownPaymentReconciliationJob.class
+│   │       │   └── state
+│   │       │       ├── CompletedState.class
+│   │       │       ├── FailedState.class
+│   │       │       ├── FundsHeldState.class
+│   │       │       ├── InitiatedState.class
+│   │       │       ├── InvalidPaymentStateTransitionException.class
+│   │       │       ├── PaymentContext.class
+│   │       │       ├── PaymentState.class
+│   │       │       ├── PaymentStateHistoryAppender.class
+│   │       │       ├── PaymentStateRegistry.class
+│   │       │       ├── PaymentStatus.class
+│   │       │       ├── RefundedState.class
+│   │       │       ├── RejectedState.class
+│   │       │       ├── SentToBillerState.class
+│   │       │       └── UnknownState.class
+│   │       ├── refunds
+│   │       │   ├── controller
+│   │       │   │   └── RefundController.class
+│   │       │   ├── dto
+│   │       │   │   ├── CreateRefundRequest.class
+│   │       │   │   ├── .LCK.java~
+│   │       │   │   ├── PaymentHistoryEntryDto.class
+│   │       │   │   ├── RefundResponse.class
+│   │       │   │   ├── ReviewRefundRequest.class
+│   │       │   │   ├── SupportBillerSummaryDto.class
+│   │       │   │   ├── SupportCustomerSummaryDto.class
+│   │       │   │   ├── SupportLedgerEntryDto.class
+│   │       │   │   ├── SupportPaymentDetailsResponse.class
+│   │       │   │   └── SupportRetryAttemptDto.class
+│   │       │   ├── RefundRequestEntity.class
+│   │       │   ├── RefundRequestRepository.class
+│   │       │   ├── RefundStatus.class
+│   │       │   └── service
+│   │       │       ├── JpaReviewerLookupAdapter.class
+│   │       │       ├── JpaWalletRefundAdapter.class
+│   │       │       ├── RefundService$ReviewerLookupPort.class
+│   │       │       ├── RefundService$WalletRefundPort.class
+│   │       │       └── RefundService.class
+│   │       └── wallet
+│   │           ├── controller
+│   │           │   ├── WalletController$AmountOperationRequest.class
+│   │           │   ├── WalletController$CaptureHoldRequest.class
+│   │           │   ├── WalletController$FeeQuoteResponse.class
+│   │           │   └── WalletController.class
+│   │           ├── entity
+│   │           │   └── WalletEntity.class
+│   │           ├── repository
+│   │           │   └── WalletRepository.class
+│   │           └── service
+│   │               ├── WalletHoldAndCommissionService.class
+│   │               ├── WalletOperationResult.class
+│   │               └── WalletTopUpService.class
+│   ├── generated-sources
+│   │   └── annotations
+│   ├── generated-test-sources
+│   │   └── test-annotations
+│   ├── jacoco.exec
+│   ├── maven-archiver
+│   │   └── pom.properties
+│   ├── maven-status
+│   │   └── maven-compiler-plugin
+│   │       ├── compile
+│   │       │   └── default-compile
+│   │       │       ├── createdFiles.lst
+│   │       │       └── inputFiles.lst
+│   │       └── testCompile
+│   │           └── default-testCompile
+│   │               ├── createdFiles.lst
+│   │               └── inputFiles.lst
+│   ├── paylink-backend-0.0.1-SNAPSHOT.jar
+│   ├── paylink-backend-0.0.1-SNAPSHOT.jar.original
+│   ├── site
+│   │   └── jacoco
+│   │       ├── index.html
+│   │       ├── jacoco.csv
+│   │       ├── jacoco-resources
+│   │       │   ├── branchfc.gif
+│   │       │   ├── branchnc.gif
+│   │       │   ├── branchpc.gif
+│   │       │   ├── bundle.gif
+│   │       │   ├── class.gif
+│   │       │   ├── down.gif
+│   │       │   ├── greenbar.gif
+│   │       │   ├── group.gif
+│   │       │   ├── method.gif
+│   │       │   ├── package.gif
+│   │       │   ├── prettify.css
+│   │       │   ├── prettify.js
+│   │       │   ├── redbar.gif
+│   │       │   ├── report.css
+│   │       │   ├── report.gif
+│   │       │   ├── session.gif
+│   │       │   ├── sort.gif
+│   │       │   ├── sort.js
+│   │       │   ├── source.gif
+│   │       │   └── up.gif
+│   │       ├── jacoco-sessions.html
+│   │       ├── jacoco.xml
+│   │       ├── paylink
+│   │       │   ├── index.html
+│   │       │   ├── index.source.html
+│   │       │   ├── PayLinkApplication.html
+│   │       │   └── PayLinkApplication.java.html
+│   │       ├── paylink.accounts.entity
+│   │       │   ├── AccountEntity.html
+│   │       │   ├── AccountEntity.java.html
+│   │       │   ├── index.html
+│   │       │   ├── index.source.html
+│   │       │   ├── UserEntity.html
+│   │       │   └── UserEntity.java.html
+│   │       ├── paylink.admin.controller
+│   │       │   ├── AdminController$ConfigUpdateRequest.html
+│   │       │   ├── AdminController.html
+│   │       │   ├── AdminController.java.html
+│   │       │   ├── index.html
+│   │       │   └── index.source.html
+│   │       ├── paylink.admin.entity
+│   │       │   ├── AdminAuditLogEntity.html
+│   │       │   ├── AdminAuditLogEntity.java.html
+│   │       │   ├── index.html
+│   │       │   └── index.source.html
+│   │       ├── paylink.admin.service
+│   │       │   ├── AdminStatsService$DailyStatsSummary.html
+│   │       │   ├── AdminStatsService.html
+│   │       │   ├── AdminStatsService.java.html
+│   │       │   ├── AuditLogService.html
+│   │       │   ├── AuditLogService.java.html
+│   │       │   ├── index.html
+│   │       │   └── index.source.html
+│   │       ├── paylink.fees
+│   │       │   ├── AccountTierLimitService.html
+│   │       │   ├── AccountTierLimitService.java.html
+│   │       │   ├── index.html
+│   │       │   └── index.source.html
+│   │       ├── paylink.fees.entity
+│   │       │   ├── FeeAssessmentEntity.html
+│   │       │   ├── FeeAssessmentEntity.java.html
+│   │       │   ├── FeePolicyEntity.html
+│   │       │   ├── FeePolicyEntity.java.html
+│   │       │   ├── FeeTierEntity.html
+│   │       │   ├── FeeTierEntity.java.html
+│   │       │   ├── index.html
+│   │       │   └── index.source.html
+│   │       ├── paylink.fees.strategy
+│   │       │   ├── FeeCalculationRequest.html
+│   │       │   ├── FeeCalculationRequest.java.html
+│   │       │   ├── FeeStrategyResolver.html
+│   │       │   ├── FeeStrategyResolver.java.html
+│   │       │   ├── FixedFeeStrategy.html
+│   │       │   ├── FixedFeeStrategy.java.html
+│   │       │   ├── index.html
+│   │       │   ├── index.source.html
+│   │       │   ├── PercentageFeeStrategy.html
+│   │       │   ├── PercentageFeeStrategy.java.html
+│   │       │   ├── PromotionalFeeStrategy.html
+│   │       │   ├── PromotionalFeeStrategy.java.html
+│   │       │   ├── TieredFeeStrategy.html
+│   │       │   └── TieredFeeStrategy.java.html
+│   │       ├── paylink.fraud
+│   │       │   ├── AccountVerificationTier.html
+│   │       │   ├── AccountVerificationTier.java.html
+│   │       │   ├── FraudCheckRequest.html
+│   │       │   ├── FraudCheckRequest.java.html
+│   │       │   ├── FraudCheckResult.html
+│   │       │   ├── FraudCheckResult.java.html
+│   │       │   ├── FraudThresholds.html
+│   │       │   ├── FraudThresholds.java.html
+│   │       │   ├── index.html
+│   │       │   └── index.source.html
+│   │       ├── paylink.fraud.chain
+│   │       │   ├── BillerActiveCheckHandler.html
+│   │       │   ├── BillerActiveCheckHandler.java.html
+│   │       │   ├── BlockedAccountCheckHandler.html
+│   │       │   ├── BlockedAccountCheckHandler.java.html
+│   │       │   ├── DailyTierLimitCheckHandler.html
+│   │       │   ├── DailyTierLimitCheckHandler.java.html
+│   │       │   ├── FraudCheckChain.html
+│   │       │   ├── FraudCheckChain.java.html
+│   │       │   ├── index.html
+│   │       │   ├── index.source.html
+│   │       │   ├── SinglePaymentLimitCheckHandler.html
+│   │       │   ├── SinglePaymentLimitCheckHandler.java.html
+│   │       │   ├── VelocityCheckHandler.html
+│   │       │   └── VelocityCheckHandler.java.html
+│   │       ├── paylink.ledger.entity
+│   │       │   ├── index.html
+│   │       │   ├── index.source.html
+│   │       │   ├── LedgerEntryEntity.html
+│   │       │   ├── LedgerEntryEntity.java.html
+│   │       │   ├── TransactionEntity.html
+│   │       │   └── TransactionEntity.java.html
+│   │       ├── paylink.payments
+│   │       │   ├── index.html
+│   │       │   ├── index.source.html
+│   │       │   ├── JpaPaymentLookupAdapter.html
+│   │       │   ├── JpaPaymentLookupAdapter.java.html
+│   │       │   ├── PaymentNotFoundException.html
+│   │       │   └── PaymentNotFoundException.java.html
+│   │       ├── paylink.payments.controller
+│   │       │   ├── index.html
+│   │       │   ├── index.source.html
+│   │       │   ├── SupportPaymentController$NotFoundError.html
+│   │       │   ├── SupportPaymentController.html
+│   │       │   └── SupportPaymentController.java.html
+│   │       ├── paylink.payments.entity
+│   │       │   ├── index.html
+│   │       │   ├── index.source.html
+│   │       │   ├── PaymentEntity.html
+│   │       │   ├── PaymentEntity.java.html
+│   │       │   ├── PaymentStateHistoryEntity.html
+│   │       │   └── PaymentStateHistoryEntity.java.html
+│   │       ├── paylink.payments.idempotency
+│   │       │   ├── IdempotencyConflictException.html
+│   │       │   ├── IdempotencyConflictException.java.html
+│   │       │   ├── IdempotencyRecordEntity.html
+│   │       │   ├── IdempotencyRecordEntity.java.html
+│   │       │   ├── IdempotencyService.html
+│   │       │   ├── IdempotencyService.java.html
+│   │       │   ├── index.html
+│   │       │   └── index.source.html
+│   │       ├── paylink.payments.service
+│   │       │   ├── index.html
+│   │       │   ├── index.source.html
+│   │       │   ├── SupportSearchService.html
+│   │       │   └── SupportSearchService.java.html
+│   │       ├── paylink.payments.state
+│   │       │   ├── CompletedState.html
+│   │       │   ├── CompletedState.java.html
+│   │       │   ├── FailedState.html
+│   │       │   ├── FailedState.java.html
+│   │       │   ├── FundsHeldState.html
+│   │       │   ├── FundsHeldState.java.html
+│   │       │   ├── index.html
+│   │       │   ├── index.source.html
+│   │       │   ├── InitiatedState.html
+│   │       │   ├── InitiatedState.java.html
+│   │       │   ├── InvalidPaymentStateTransitionException.html
+│   │       │   ├── InvalidPaymentStateTransitionException.java.html
+│   │       │   ├── PaymentContext.html
+│   │       │   ├── PaymentContext.java.html
+│   │       │   ├── PaymentState.html
+│   │       │   ├── PaymentState.java.html
+│   │       │   ├── PaymentStateRegistry.html
+│   │       │   ├── PaymentStateRegistry.java.html
+│   │       │   ├── PaymentStatus.html
+│   │       │   ├── PaymentStatus.java.html
+│   │       │   ├── RefundedState.html
+│   │       │   ├── RefundedState.java.html
+│   │       │   ├── RejectedState.html
+│   │       │   ├── RejectedState.java.html
+│   │       │   ├── SentToBillerState.html
+│   │       │   ├── SentToBillerState.java.html
+│   │       │   ├── UnknownState.html
+│   │       │   └── UnknownState.java.html
+│   │       ├── paylink.refunds
+│   │       │   ├── index.html
+│   │       │   ├── index.source.html
+│   │       │   ├── RefundRequestEntity.html
+│   │       │   ├── RefundRequestEntity.java.html
+│   │       │   ├── RefundStatus.html
+│   │       │   └── RefundStatus.java.html
+│   │       ├── paylink.refunds.dto
+│   │       │   ├── CreateRefundRequest.html
+│   │       │   ├── CreateRefundRequest.java.html
+│   │       │   ├── index.html
+│   │       │   ├── index.source.html
+│   │       │   ├── PaymentHistoryEntryDto.html
+│   │       │   ├── PaymentHistoryEntryDto.java.html
+│   │       │   ├── RefundResponse.html
+│   │       │   ├── RefundResponse.java.html
+│   │       │   ├── ReviewRefundRequest.html
+│   │       │   ├── ReviewRefundRequest.java.html
+│   │       │   ├── SupportPaymentDetailsResponse.html
+│   │       │   └── SupportPaymentDetailsResponse.java.html
+│   │       ├── paylink.wallet.controller
+│   │       │   ├── index.html
+│   │       │   ├── index.source.html
+│   │       │   ├── WalletController$AmountOperationRequest.html
+│   │       │   ├── WalletController$CaptureHoldRequest.html
+│   │       │   ├── WalletController$FeeQuoteResponse.html
+│   │       │   ├── WalletController.html
+│   │       │   └── WalletController.java.html
+│   │       ├── paylink.wallet.entity
+│   │       │   ├── index.html
+│   │       │   ├── index.source.html
+│   │       │   ├── WalletEntity.html
+│   │       │   └── WalletEntity.java.html
+│   │       └── paylink.wallet.service
+│   │           ├── index.html
+│   │           ├── index.source.html
+│   │           ├── WalletHoldAndCommissionService.html
+│   │           ├── WalletHoldAndCommissionService.java.html
+│   │           ├── WalletOperationResult.html
+│   │           ├── WalletOperationResult.java.html
+│   │           ├── WalletTopUpService.html
+│   │           └── WalletTopUpService.java.html
+│   ├── spotless-index
+│   ├── surefire-reports
+│   │   ├── 2026-12-16T23-00-33_709-jvmRun1.dumpstream
+│   │   ├── 2026-12-17T23-44-55_057-jvmRun1.dumpstream
+│   │   ├── paylink.admin.AdminStatsAndAuditLogTest.txt
+│   │   ├── paylink.admin.controller.AdminControllerTest.txt
+│   │   ├── paylink.fees.AccountTierLimitServiceTest.txt
+│   │   ├── paylink.fees.WalletTopUpAndTieredFeeTddTest.txt
+│   │   ├── paylink.fraud.FraudCheckChainTest.txt
+│   │   ├── paylink.payments.HardCase1IdempotencyTest.txt
+│   │   ├── paylink.payments.HardCase2BillerTimeoutUnknownTest.txt
+│   │   ├── paylink.payments.HardCase4PaymentConcurrencyTest.txt
+│   │   ├── paylink.payments.idempotency.IdempotencyServiceValidationTest.txt
+│   │   ├── paylink.wallet.HardCase4ConcurrentWalletHoldIntegrationTest.txt
+│   │   ├── paylink.wallet.WalletHoldAndCommissionTest.txt
+│   │   ├── TEST-paylink.admin.AdminStatsAndAuditLogTest.xml
+│   │   ├── TEST-paylink.admin.controller.AdminControllerTest.xml
+│   │   ├── TEST-paylink.fees.AccountTierLimitServiceTest.xml
+│   │   ├── TEST-paylink.fees.WalletTopUpAndTieredFeeTddTest.xml
+│   │   ├── TEST-paylink.fraud.FraudCheckChainTest.xml
+│   │   ├── TEST-paylink.payments.HardCase1IdempotencyTest.xml
+│   │   ├── TEST-paylink.payments.HardCase2BillerTimeoutUnknownTest.xml
+│   │   ├── TEST-paylink.payments.HardCase4PaymentConcurrencyTest.xml
+│   │   ├── TEST-paylink.payments.idempotency.IdempotencyServiceValidationTest.xml
+│   │   ├── TEST-paylink.wallet.HardCase4ConcurrentWalletHoldIntegrationTest.xml
+│   │   └── TEST-paylink.wallet.WalletHoldAndCommissionTest.xml
+│   └── test-classes
+│       └── paylink
+│           ├── admin
+│           │   ├── AdminStatsAndAuditLogTest.class
+│           │   └── controller
+│           │       └── AdminControllerTest.class
+│           ├── fees
+│           │   ├── AccountTierLimitServiceTest.class
+│           │   └── WalletTopUpAndTieredFeeTddTest.class
+│           ├── fraud
+│           │   └── FraudCheckChainTest.class
+│           ├── payments
+│           │   ├── HardCase1IdempotencyTest$BillerDispatchPort.class
+│           │   ├── HardCase1IdempotencyTest$PaymentCommandRequest.class
+│           │   ├── HardCase1IdempotencyTest$PaymentExecutionResult.class
+│           │   ├── HardCase1IdempotencyTest$PaymentProcessingPort.class
+│           │   ├── HardCase1IdempotencyTest$WalletHoldPort.class
+│           │   ├── HardCase1IdempotencyTest.class
+│           │   ├── HardCase2BillerTimeoutUnknownTest$PaymentEventPublisher.class
+│           │   ├── HardCase2BillerTimeoutUnknownTest$PaymentProcessingEvent.class
+│           │   ├── HardCase2BillerTimeoutUnknownTest$UnknownRetryScheduler.class
+│           │   ├── HardCase2BillerTimeoutUnknownTest$WalletHoldService.class
+│           │   ├── HardCase2BillerTimeoutUnknownTest.class
+│           │   ├── HardCase4PaymentConcurrencyTest$ThreadSafeHoldLedger.class
+│           │   ├── HardCase4PaymentConcurrencyTest.class
+│           │   └── idempotency
+│           │       └── IdempotencyServiceValidationTest.class
+│           └── wallet
+│               ├── HardCase4ConcurrentWalletHoldIntegrationTest$HoldAttemptOutcome.class
+│               ├── HardCase4ConcurrentWalletHoldIntegrationTest.class
+│               └── WalletHoldAndCommissionTest.class
+└── tree.txt
+
+142 directories, 516 files

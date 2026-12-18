@@ -1,5 +1,12 @@
 package paylink.wallet;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.List;
@@ -10,12 +17,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,8 +27,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-
-import jakarta.persistence.EntityManager;
 import paylink.accounts.entity.AccountEntity;
 import paylink.accounts.entity.UserEntity;
 import paylink.wallet.entity.WalletEntity;
@@ -115,7 +114,8 @@ class HardCase4ConcurrentWalletHoldIntegrationTest {
             Future<HoldAttemptOutcome> futureA = executor.submit(taskA);
             Future<HoldAttemptOutcome> futureB = executor.submit(taskB);
 
-            assertTrue(readyLatch.await(5, TimeUnit.SECONDS), "Worker threads did not reach ready gate");
+            assertTrue(
+                readyLatch.await(5, TimeUnit.SECONDS), "Worker threads did not reach ready gate");
             startLatch.countDown();
 
             HoldAttemptOutcome outcomeA = futureA.get(10, TimeUnit.SECONDS);
@@ -139,9 +139,7 @@ class HardCase4ConcurrentWalletHoldIntegrationTest {
             WalletEntity persisted =
                 transactionTemplate.execute(
                     status ->
-                        walletRepository
-                            .findByWalletCodeForUpdate(WALLET_CODE)
-                            .orElseThrow());
+                        walletRepository.findByWalletCodeForUpdate(WALLET_CODE).orElseThrow());
 
             BigDecimal nonNegativeFloor = BigDecimal.ZERO;
             assertTrue(

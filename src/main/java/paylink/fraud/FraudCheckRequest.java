@@ -15,18 +15,16 @@ public record FraudCheckRequest(
     String currency,
     BigDecimal spentTodayAmount,
     List<Instant> recentPaymentTimestamps,
-    Instant evaluatedAt
-) {
-    public FraudCheckRequest {
-        Objects.requireNonNull(accountId, "accountId must not be null");
-        Objects.requireNonNull(walletId, "walletId must not be null");
-        Objects.requireNonNull(verificationTier, "verificationTier must not be null");
-        Objects.requireNonNull(amount, "amount must not be null");
-        Objects.requireNonNull(currency, "currency must not be null");
-        Objects.requireNonNull(spentTodayAmount, "spentTodayAmount must not be null");
-        recentPaymentTimestamps = recentPaymentTimestamps == null
-            ? List.of()
-            : List.copyOf(recentPaymentTimestamps);
-        evaluatedAt = evaluatedAt == null ? Instant.now() : evaluatedAt;
-    }
+    Instant evaluatedAt) {
+  public FraudCheckRequest {
+    Objects.requireNonNull(accountId, "accountId must not be null");
+    Objects.requireNonNull(walletId, "walletId must not be null");
+    Objects.requireNonNull(verificationTier, "verificationTier must not be null");
+    Objects.requireNonNull(amount, "amount must not be null");
+    Objects.requireNonNull(currency, "currency must not be null");
+    Objects.requireNonNull(spentTodayAmount, "spentTodayAmount must not be null");
+    recentPaymentTimestamps =
+        recentPaymentTimestamps == null ? List.of() : List.copyOf(recentPaymentTimestamps);
+    evaluatedAt = evaluatedAt == null ? Instant.now() : evaluatedAt;
+  }
 }

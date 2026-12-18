@@ -5,5 +5,5 @@ import paylink.fraud.FraudCheckResult;
 
 @FunctionalInterface
 public interface FraudChainNext {
-    FraudCheckResult proceed(FraudCheckRequest request);
+  FraudCheckResult proceed(FraudCheckRequest request);
 }
