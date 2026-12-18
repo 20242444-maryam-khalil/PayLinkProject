@@ -11,24 +11,12 @@ import paylink.payments.service.PaymentService.BillerPaymentResponse;
 import paylink.payments.service.PaymentService.BillerPort;
 
 /**
- * In-process stub biller so the payment flow is runnable end to end before Member 3's real biller
- * integration (integrations/adapter) lands. Delete or replace this class once the real
- * ElectroCo/AquaCo adapters are wired.
+ * Default {@link BillerPort}: a deterministic in-process stub.
  *
- * <p>Behaviour is driven by the biller code so the 8 mandatory hard cases can be demoed without an
- * external system:
- *
- * <ul>
- *   <li>biller code contains {@code TIMEOUT} (e.g. {@code ELECTRO_CO_TIMEOUT}) — {@link
- *       #submitPayment} answers slower than the allowed timeout and therefore throws {@link
- *       TimeoutException}, moving the payment to UNKNOWN (hard case 2);
- *   <li>biller code contains {@code REFUSE} or equals {@code AQUA_CO} — returns REFUSED (hard case
- *       3, AquaCo rejects the payment);
- *   <li>anything else — returns CONFIRMED.
- * </ul>
- *
- * <p>{@link #queryPaymentStatus} (used by the 1m/5m/15m re-query job) confirms by default, and
- * keeps returning TIMEOUT for {@code *TIMEOUT*} billers so retries can also be exercised.
+ * <p>This used to be {@code @Profile("stub")}, so with no profile active there was no BillerPort
+ * bean at all and the application context (and every {@code @SpringBootTest}) failed to start with
+ * NoSuchBeanDefinitionException. It is now always registered. When a real routing adapter is added
+ * and marked {@code @Primary}, that bean takes precedence and this stub simply stays unused.
  */
 @Component
 public class StubBillerAdapter implements BillerPort {

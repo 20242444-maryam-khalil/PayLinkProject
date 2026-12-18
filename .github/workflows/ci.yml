@@ -21,10 +21,24 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
-      # Phase 2 gap: this job previously ran only `mvn clean compile`, so the Spotless
-      # google-java-format configuration in pom.xml was never enforced anywhere.
+      - name: Configure Maven Central Mirror
+        run: |
+          mkdir -p ~/.m2
+          cat > ~/.m2/settings.xml << 'EOF'
+          <settings>
+            <mirrors>
+              <mirror>
+                <id>google-maven-central</id>
+                <name>GCS Maven Central mirror</name>
+                <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+                <mirrorOf>central</mirrorOf>
+              </mirror>
+            </mirrors>
+          </settings>
+          EOF
+
       - name: Check Formatting / Linting
-        run: mvn -B spotless:check
+        run: mvn -B com.diffplug.spotless:spotless-maven-plugin:2.43.0:check
 
   test:
     name: Unit Tests + Integration Tests + JaCoCo 70% Gate
@@ -41,13 +55,25 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
+      - name: Configure Maven Central Mirror
+        run: |
+          mkdir -p ~/.m2
+          cat > ~/.m2/settings.xml << 'EOF'
+          <settings>
+            <mirrors>
+              <mirror>
+                <id>google-maven-central</id>
+                <name>GCS Maven Central mirror</name>
+                <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+                <mirrorOf>central</mirrorOf>
+              </mirror>
+            </mirrors>
+          </settings>
+          EOF
+
       - name: Configure Docker API for Testcontainers
         run: printf "api.version=1.40\n" > ~/.docker-java.properties
 
-      # `mvn -B verify` runs unit tests, the Testcontainers integration tests
-      # (PostgreSQL via Docker) AND the JaCoCo report + 70% coverage check bound
-      # to the verify phase. Previously CI only ran `mvn test`, so the coverage
-      # gate in pom.xml was dead code.
       - name: Run Tests and Enforce Coverage Gate
         run: mvn -B verify
 
@@ -80,20 +106,17 @@ jobs:
     name: Deploy on main (compose up + health check + rollback)
     runs-on: ubuntu-latest
     needs: build
-    if: github.event_name == 'pull_request'
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      # Local deployment requirement: `docker compose up` must produce a healthy
-      # app. `--wait` blocks until the app/db healthchecks pass.
       - name: Start Stack and Wait for Health
-        run: docker compose up -d --wait
+        run: docker compose up -d --build --wait --wait-timeout 90
 
       - name: Smoke Test Health Endpoint
         run: |
           for i in $(seq 1 10); do
-            if curl -fsS http://localhost:8080/actuator/health | grep -q '"UP"'; then
+            if curl -fsS http://127.0.0 | grep -q '"UP"'; then
               echo "App is UP"
               exit 0
             fi
@@ -102,8 +125,13 @@ jobs:
           echo "Health check failed"
           exit 1
 
-      # Documented rollback: bring the stack down (and volumes) so the runner is
-      # clean; the previous image is always available because builds are not pushed.
+      - name: Inspect Unhealthy Services and Logs
+        if: failure()
+        run: |
+          docker compose ps
+          docker inspect --format '{{.Name}}: {{json .State.Health}}' $(docker compose ps -aq) || true
+          docker compose logs --no-color --tail=100 electroco aquaco topupnet app
+
       - name: Rollback (Stop Stack)
         if: always()
         run: docker compose down -v

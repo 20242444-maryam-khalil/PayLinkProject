@@ -123,6 +123,7 @@ public class PaymentSettlementService {
       walletHoldAndCommissionService.releaseHold(
           walletCode, totalAmount, paymentRef + PaymentService.RELEASE_TX_SUFFIX);
       context.markFailed(reason + "; hold released under ref " + paymentRef);
+      context.markRefunded("Hold released to wallet under ref " + paymentRef);
       eventPublisher.publishEvent(
           new PaymentFailedEvent(
               paymentRef,

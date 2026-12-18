@@ -283,7 +283,8 @@ class PaymentAdaptersTest {
         false,
         "refused on re-query");
 
-    assertEquals(PaymentStatus.FAILED, payment.getStatus());
+    // Brief 2.5: a refused payment goes Failed -> Refunded once the hold is released.
+    assertEquals(PaymentStatus.REFUNDED, payment.getStatus());
     verify(eventPublisher).publishEvent(any(PaymentFailedEvent.class));
   }
 
