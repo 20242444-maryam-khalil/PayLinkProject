@@ -1,0 +1,48 @@
+package paylink.integrations.webhook;
+
+import java.math.BigDecimal;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import paylink.payments.service.PaymentSettlementService;
+
+@RestController
+@RequestMapping("/api/webhooks/topupnet")
+public class TopUpNetCallbackController {
+  private static final Logger log = LoggerFactory.getLogger(TopUpNetCallbackController.class);
+
+  public record CallbackRequest(
+      String eventId,
+      String paymentRef,
+      String walletCode,
+      String agentWalletCode,
+      BigDecimal totalAmount,
+      BigDecimal feeAmount,
+      String currency,
+      String idempotencyKey,
+      String status) {}
+
+  private final PaymentSettlementService settlementService;
+  private final Set<String> seenEventIds = ConcurrentHashMap.newKeySet();
+
+  public TopUpNetCallbackController(PaymentSettlementService settlementService) {
+    this.settlementService = settlementService;
+  }
+
+  @PostMapping("/callback")
+  public ResponseEntity<String> handleCallback(@RequestBody CallbackRequest req) {
+    if (!seenEventIds.add(req.eventId())) {
+      log.info("DUPLICATE_CALLBACK_IGNORED eventId={} paymentRef={}", req.eventId(), req.paymentRef());
+      return ResponseEntity.ok("DUPLICATE_IGNORED");
+    }
+    boolean confirmed = "SUCCESS".equalsIgnoreCase(req.status()) || "CONFIRMED".equalsIgnoreCase(req.status());
+    settlementService.settlePaymentOutcome(
+        req.paymentRef(), req.walletCode(), req.agentWalletCode(),
+        req.totalAmount(), req.feeAmount(), req.currency(),
+        req.idempotencyKey(), "TOPUP_NET", confirmed, "TopUpNet webhook " + req.eventId());
+    return ResponseEntity.ok("ACCEPTED");
+  }
+}

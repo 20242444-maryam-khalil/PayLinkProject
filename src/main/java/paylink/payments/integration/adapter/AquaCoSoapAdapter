@@ -1,0 +1,23 @@
+package paylink.integrations.adapter;
+
+import org.springframework.stereotype.Component;
+import paylink.payments.service.PaymentService.*;
+
+@Component
+public class AquaCoSoapAdapter implements BillerAdapter {
+  @Override
+  public String billerCode() { return "AQUA_CO"; }
+
+  @Override
+  public BillerPaymentResponse submitPayment(BillerPaymentRequest request) {
+    if (request.amount().doubleValue() > 5000.0) {
+      return new BillerPaymentResponse(BillerOutcome.REFUSED, "SOAP_FAULT_OVER_BILL: exceeds AquaCo bill");
+    }
+    return new BillerPaymentResponse(BillerOutcome.CONFIRMED, "AquaCo SOAP confirmed " + request.paymentRef());
+  }
+
+  @Override
+  public BillerPaymentResponse queryPaymentStatus(String paymentRef, String billerCode) {
+    return new BillerPaymentResponse(BillerOutcome.CONFIRMED, "AquaCo SOAP confirmed " + paymentRef);
+  }
+}

@@ -3,34 +3,17 @@ package paylink.payments.integration;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.TimeoutException;
+
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
+
 import paylink.payments.service.PaymentService.BillerOutcome;
 import paylink.payments.service.PaymentService.BillerPaymentRequest;
 import paylink.payments.service.PaymentService.BillerPaymentResponse;
 import paylink.payments.service.PaymentService.BillerPort;
-
-/**
- * In-process stub biller so the payment flow is runnable end to end before Member 3's real biller
- * integration (integrations/adapter) lands. Delete or replace this class once the real
- * ElectroCo/AquaCo adapters are wired.
- *
- * <p>Behaviour is driven by the biller code so the 8 mandatory hard cases can be demoed without an
- * external system:
- *
- * <ul>
- *   <li>biller code contains {@code TIMEOUT} (e.g. {@code ELECTRO_CO_TIMEOUT}) — {@link
- *       #submitPayment} answers slower than the allowed timeout and therefore throws {@link
- *       TimeoutException}, moving the payment to UNKNOWN (hard case 2);
- *   <li>biller code contains {@code REFUSE} or equals {@code AQUA_CO} — returns REFUSED (hard case
- *       3, AquaCo rejects the payment);
- *   <li>anything else — returns CONFIRMED.
- * </ul>
- *
- * <p>{@link #queryPaymentStatus} (used by the 1m/5m/15m re-query job) confirms by default, and
- * keeps returning TIMEOUT for {@code *TIMEOUT*} billers so retries can also be exercised.
- */
 @Component
+@Profile("stub")
 public class StubBillerAdapter implements BillerPort {
 
   private final long responseDelayMillis;
