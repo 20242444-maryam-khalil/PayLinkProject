@@ -1,9 +1,10 @@
 package paylink.payments;
 
+import java.util.Optional;
 import paylink.payments.entity.PaymentEntity;
 
-import java.util.Optional;
-
 public interface PaymentLookupPort {
-    Optional<PaymentEntity> findByPaymentRef(String paymentRef);
+  Optional<PaymentEntity> findByPaymentRef(String paymentRef);
+
+  Optional<PaymentEntity> loadPaymentWithLock(String paymentRef);
 }

@@ -62,8 +62,16 @@ class FraudCheckChainTest {
     assertEquals(Duration.ofSeconds(60), defaults.velocityWindow());
     assertEquals(Duration.ofMinutes(10), defaults.temporaryBlockDuration());
 
-    assertEquals(0, defaults.basicDailyLimit().compareTo(defaults.dailyLimitFor(AccountVerificationTier.BASIC)));
-    assertEquals(0, defaults.verifiedDailyLimit().compareTo(defaults.dailyLimitFor(AccountVerificationTier.VERIFIED)));
+    assertEquals(
+        0,
+        defaults
+            .basicDailyLimit()
+            .compareTo(defaults.dailyLimitFor(AccountVerificationTier.BASIC)));
+    assertEquals(
+        0,
+        defaults
+            .verifiedDailyLimit()
+            .compareTo(defaults.dailyLimitFor(AccountVerificationTier.VERIFIED)));
   }
 
   @Test

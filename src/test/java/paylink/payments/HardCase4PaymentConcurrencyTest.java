@@ -1,5 +1,10 @@
 package paylink.payments;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
@@ -13,14 +18,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
 import paylink.payments.entity.PaymentEntity;
 import paylink.payments.entity.PaymentStateHistoryEntity;
 import paylink.payments.state.PaymentContext;
@@ -172,8 +171,7 @@ class HardCase4PaymentConcurrencyTest {
             Instant.now()));
   }
 
-  private PaymentEntity newPayment(
-      String ref, String idemKey, UUID walletId, BigDecimal amount) {
+  private PaymentEntity newPayment(String ref, String idemKey, UUID walletId, BigDecimal amount) {
     BigDecimal fee = new BigDecimal("0.0000");
     return new PaymentEntity(
         ref, idemKey, walletId, "ELECTRO_CO", "CUST-1", amount, fee, amount, "EGP");
@@ -188,7 +186,8 @@ class HardCase4PaymentConcurrencyTest {
         registry,
         (entity, from, to, reason, at) -> {
           PaymentStateHistoryEntity entry =
-              new PaymentStateHistoryEntity(entity.getId(), entity.getPaymentRef(), from, to, reason, at);
+              new PaymentStateHistoryEntity(
+                  entity.getId(), entity.getPaymentRef(), from, to, reason, at);
           historySink.add(entry);
           return entry;
         });

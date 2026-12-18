@@ -69,6 +69,18 @@ public class WalletHoldAndCommissionService {
       BigDecimal holdAmount,
       BigDecimal feeAmount,
       String transactionRef) {
+    return captureHoldWithAgentCommission(
+        walletCode, agentWalletCode, null, holdAmount, feeAmount, transactionRef);
+  }
+
+  @Transactional
+  public WalletOperationResult captureHoldWithAgentCommission(
+      String walletCode,
+      String agentWalletCode,
+      Long agentId,
+      BigDecimal holdAmount,
+      BigDecimal feeAmount,
+      String transactionRef) {
     BigDecimal scaledHold = requirePositiveAmount(holdAmount);
     BigDecimal scaledFee =
         feeAmount != null
@@ -85,6 +97,11 @@ public class WalletHoldAndCommissionService {
     wallet.setPendingBalance(newPending);
     walletRepository.save(wallet);
 
+    String txDescription =
+        agentId != null
+            ? "Captured hold on " + walletCode + " (agentId=" + agentId + ")"
+            : "Captured hold on " + walletCode;
+
     TransactionEntity tx =
         createTransaction(
             transactionRef,
@@ -93,7 +110,7 @@ public class WalletHoldAndCommissionService {
             wallet.getCurrency(),
             scaledHold,
             scaledFee,
-            "Captured hold on " + walletCode,
+            txDescription,
             OffsetDateTime.now());
 
     if (agentWalletCode != null

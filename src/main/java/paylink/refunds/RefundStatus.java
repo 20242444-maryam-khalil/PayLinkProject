@@ -1,11 +1,11 @@
 package paylink.refunds;
 
 public enum RefundStatus {
-    PENDING,
-    APPROVED,
-    REJECTED;
+  PENDING,
+  APPROVED,
+  REJECTED;
 
-    public boolean isPending() {
-        return this == PENDING;
-    }
+  public boolean isPending() {
+    return this == PENDING;
+  }
 }
