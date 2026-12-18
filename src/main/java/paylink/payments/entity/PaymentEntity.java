@@ -37,6 +37,15 @@ public class PaymentEntity {
   @Column(name = "wallet_id", nullable = false)
   private UUID walletId;
 
+  @Column(name = "wallet_code", length = 48)
+  private String walletCode;
+
+  @Column(name = "agent_wallet_code", length = 48)
+  private String agentWalletCode;
+
+  @Column(name = "account_id")
+  private UUID accountId;
+
   @Column(name = "biller_code", nullable = false, length = 64)
   private String billerCode;
 
@@ -201,5 +210,29 @@ public class PaymentEntity {
 
   public void setAgentId(Long agentId) {
     this.agentId = agentId;
+  }
+
+  public String getWalletCode() {
+    return walletCode;
+  }
+
+  public void setWalletCode(String walletCode) {
+    this.walletCode = walletCode;
+  }
+
+  public String getAgentWalletCode() {
+    return agentWalletCode;
+  }
+
+  public void setAgentWalletCode(String agentWalletCode) {
+    this.agentWalletCode = agentWalletCode;
+  }
+
+  public UUID getAccountId() {
+    return accountId;
+  }
+
+  public void setAccountId(UUID accountId) {
+    this.accountId = accountId;
   }
 }

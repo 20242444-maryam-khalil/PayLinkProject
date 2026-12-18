@@ -6,4 +6,6 @@ import paylink.ledger.entity.LedgerEntryEntity;
 
 public interface LedgerEntryRepository extends JpaRepository<LedgerEntryEntity, Long> {
   List<LedgerEntryEntity> findByWalletIdOrderByCreatedAtAscIdAsc(Long walletId);
+
+  List<LedgerEntryEntity> findByTransactionIdOrderByCreatedAtAsc(Long transactionId);
 }

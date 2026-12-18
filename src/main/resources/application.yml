@@ -7,7 +7,10 @@ spring:
     password: ${SPRING_DATASOURCE_PASSWORD:postgres}
   jpa:
     hibernate:
-      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:update}
+      # Flyway owns the schema; Hibernate only validates that entities match it.
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:validate}
+  flyway:
+    enabled: true
 
 # Enable Actuator health endpoint for Docker healthcheck
 management:
@@ -18,10 +21,18 @@ management:
 
 paylink:
   fraud:
+    # Fixed business rules from the student brief (section 2.6):
+    # 5 EGP min / 10,000 EGP max single payment;
+    # 5,000 EGP daily limit BASIC, 30,000 EGP daily limit VERIFIED;
+    # more than 5 payments in 60 seconds blocks the account for 10 minutes.
     min-single-payment: 5.0000
     max-single-payment: 10000.0000
-    daily-limit-basic: 2000.0000
-    daily-limit-verified: 25000.0000
+    daily-limit-basic: 5000.0000
+    daily-limit-verified: 30000.0000
     velocity-max-attempts: 5
     velocity-window: 60s
     velocity-block-duration: 10m
+  biller:
+    stub:
+      # Optional simulated biller latency (see StubBillerAdapter). 0 keeps tests and demos fast.
+      response-delay-millis: 0

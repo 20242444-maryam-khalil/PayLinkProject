@@ -1,159 +1,198 @@
 package paylink.payments;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
+import paylink.fraud.FraudCheckResult;
+import paylink.fraud.FraudRequestBuilder;
+import paylink.payments.entity.PaymentEntity;
 import paylink.payments.idempotency.IdempotencyConflictException;
 import paylink.payments.idempotency.IdempotencyRecordEntity;
 import paylink.payments.idempotency.IdempotencyRecordRepository;
 import paylink.payments.idempotency.IdempotencyService;
+import paylink.payments.repository.PaymentRepository;
+import paylink.payments.service.PaymentService;
+import paylink.payments.service.PaymentService.BillerOutcome;
+import paylink.payments.service.PaymentService.BillerPaymentResponse;
+import paylink.payments.service.PaymentService.BillerPort;
+import paylink.payments.service.PaymentService.ProcessPaymentCommand;
+import paylink.payments.state.PaymentStateRegistry;
 import paylink.payments.state.PaymentStatus;
+import paylink.wallet.service.WalletHoldAndCommissionService;
+import paylink.wallet.service.WalletOperationResult;
 
+/**
+ * Hard case 1 (FR-10): a duplicate or retried payment with the same Idempotency-Key is charged
+ * exactly once and replays the stored response.
+ *
+ * <p>Phase 2 gap: the previous version of this file mocked its own test-local ports, so the real
+ * PaymentService and IdempotencyService orchestration was never executed. This version drives the
+ * REAL PaymentService with the REAL IdempotencyService (over an in-memory repository) — deleting
+ * either class would fail these tests.
+ */
 @ExtendWith(MockitoExtension.class)
 class HardCase1IdempotencyTest {
 
+  private static final BigDecimal BILL = new BigDecimal("350.00");
+  private static final BigDecimal FEE = new BigDecimal("2.50");
+  private static final BigDecimal TOTAL = new BigDecimal("352.50");
+
   @Mock private IdempotencyRecordRepository idempotencyRecordRepository;
+  @Mock private FraudRequestBuilder fraudRequestBuilder;
+  @Mock private WalletHoldAndCommissionService walletHoldService;
+  @Mock private BillerPort billerPort;
+  @Mock private ApplicationEventPublisher eventPublisher;
+  @Mock private PaymentRepository paymentRepository;
 
-  @InjectMocks private IdempotencyService idempotencyService;
+  private final Map<String, IdempotencyRecordEntity> idempotencyStore = new ConcurrentHashMap<>();
 
-  @Mock private PaymentProcessingPort paymentProcessingPort;
+  private PaymentService paymentService;
 
-  @Mock private WalletHoldPort walletHoldPort;
+  @BeforeEach
+  void setUp() {
+    IdempotencyService idempotencyService = new IdempotencyService(idempotencyRecordRepository);
 
-  @Mock private BillerDispatchPort billerDispatchPort;
+    // In-memory stateful repository backing the real IdempotencyService
+    lenient()
+        .when(idempotencyRecordRepository.findByIdempotencyKey(anyString()))
+        .thenAnswer(inv -> Optional.ofNullable(idempotencyStore.get(inv.<String>getArgument(0))));
+    lenient()
+        .when(idempotencyRecordRepository.saveAndFlush(any(IdempotencyRecordEntity.class)))
+        .thenAnswer(
+            inv -> {
+              IdempotencyRecordEntity entity = inv.getArgument(0);
+              idempotencyStore.put(entity.getIdempotencyKey(), entity);
+              return entity;
+            });
+    lenient()
+        .when(paymentRepository.save(any(PaymentEntity.class)))
+        .thenAnswer(inv -> inv.getArgument(0));
 
-  @Test
-  @DisplayName(
-      "Test 1A - Repeat identical request with key K-101 returns PAY-101 once without re-charging or re-calling biller")
-  void duplicateIdempotencyKeyReturnsOriginalResultWithoutDoubleCharge() {
-    String idempotencyKey = "K-101";
-    String requestHash = "sha256-352.50-egp-electroco-meter-1";
-    BigDecimal amount = new BigDecimal("352.50");
-    UUID walletId = UUID.randomUUID();
-    PaymentCommandRequest request =
-        new PaymentCommandRequest(
-            idempotencyKey, requestHash, walletId, "ELECTRO_CO", "METER-1", amount, "EGP");
+    paymentService =
+        new PaymentService(
+            idempotencyService,
+            fraudRequestBuilder,
+            walletHoldService,
+            new PaymentStateRegistry(),
+            (payment, from, to, reason, at) -> null,
+            billerPort,
+            eventPublisher,
+            paymentRepository);
+  }
 
-    PaymentExecutionResult expectedResult =
-        new PaymentExecutionResult(
-            "PAY-101", PaymentStatus.COMPLETED, amount, "EGP", "Completed on first attempt");
+  private ProcessPaymentCommand command(
+      String idempotencyKey, String requestHash, String paymentRef) {
+    return new ProcessPaymentCommand(
+        paymentRef,
+        idempotencyKey,
+        requestHash,
+        UUID.randomUUID(),
+        UUID.randomUUID(),
+        "WALLET-9001",
+        null,
+        null,
+        "ELECTRO_CO",
+        "METER-9001",
+        BILL,
+        FEE,
+        "EGP",
+        Instant.now());
+  }
 
-    IdempotencyRecordEntity storedRecord =
-        new IdempotencyRecordEntity(
-            idempotencyKey,
-            requestHash,
-            expectedResult.paymentRef(),
-            expectedResult.status(),
-            "{\"paymentRef\":\"PAY-101\",\"status\":\"COMPLETED\",\"amount\":352.50}");
-
-    // First call: not yet in repository -> orchestrator executes once and stores record
-    when(idempotencyRecordRepository.findByIdempotencyKey(idempotencyKey))
-        .thenReturn(Optional.empty())
-        .thenReturn(Optional.of(storedRecord));
-    when(paymentProcessingPort.executeOnce(request)).thenReturn(expectedResult);
-    when(idempotencyRecordRepository.saveAndFlush(any(IdempotencyRecordEntity.class)))
-        .thenReturn(storedRecord);
-
-    PaymentExecutionResult firstResponse = executeIdempotently(request);
-    PaymentExecutionResult secondResponse = executeIdempotently(request);
-
-    assertEquals("PAY-101", firstResponse.paymentRef());
-    assertEquals(PaymentStatus.COMPLETED, firstResponse.status());
-    assertEquals(0, amount.compareTo(firstResponse.amount()));
-
-    assertEquals(firstResponse.paymentRef(), secondResponse.paymentRef());
-    assertEquals(firstResponse.status(), secondResponse.status());
-    assertEquals(0, firstResponse.amount().compareTo(secondResponse.amount()));
-
-    // Orchestrator and downstream wallet/biller ports are invoked only once across both calls
-    verify(paymentProcessingPort, times(1)).executeOnce(request);
-    verifyNoInteractions(walletHoldPort, billerDispatchPort);
+  private void stubHappyPath() throws Exception {
+    when(fraudRequestBuilder.evaluateAndEnforceVelocityBlock(any(), any(), any(), any(), any()))
+        .thenReturn(FraudCheckResult.allow());
+    lenient()
+        .when(walletHoldService.holdFunds(anyString(), any(BigDecimal.class), anyString()))
+        .thenReturn(
+            new WalletOperationResult("WALLET-9001", "TX-H", TOTAL, BigDecimal.ZERO, TOTAL));
+    lenient()
+        .when(
+            walletHoldService.captureHoldWithAgentCommission(
+                anyString(),
+                any(),
+                any(),
+                any(BigDecimal.class),
+                any(BigDecimal.class),
+                anyString()))
+        .thenReturn(
+            new WalletOperationResult("WALLET-9001", "TX-C", TOTAL, BigDecimal.ZERO, TOTAL));
+    when(billerPort.submitPayment(any()))
+        .thenReturn(new BillerPaymentResponse(BillerOutcome.CONFIRMED, "ElectroCo confirmed"));
   }
 
   @Test
   @DisplayName(
-      "Test 1B - Subsequent replay after completion returns stored idempotency record and rejects mismatched payload")
-  void replayAfterCompletionAndConflictOnDifferentPayload() {
-    String idempotencyKey = "K-101";
-    String originalHash = "sha256-352.50-egp-electroco-meter-1";
-    String modifiedHash = "sha256-999.00-egp-electroco-meter-1";
+      "Test 1A - Duplicate Idempotency-Key replays the stored response and charges the wallet"
+          + " exactly once (no double charge)")
+  void duplicateIdempotencyKeyReturnsOriginalResultWithoutDoubleCharge() throws Exception {
+    stubHappyPath();
+    ProcessPaymentCommand cmd = command("idem-9001", "hash-9001", "PAY-9001");
 
-    IdempotencyRecordEntity existing =
-        new IdempotencyRecordEntity(
-            idempotencyKey,
-            originalHash,
-            "PAY-101",
-            PaymentStatus.COMPLETED,
-            "{\"paymentRef\":\"PAY-101\",\"status\":\"COMPLETED\"}");
+    PaymentService.PaymentProcessResult first = paymentService.processPayment(cmd);
+    PaymentService.PaymentProcessResult second =
+        paymentService.processPayment(command("idem-9001", "hash-9001", "PAY-9001"));
 
-    when(idempotencyRecordRepository.findByIdempotencyKey(idempotencyKey))
-        .thenReturn(Optional.of(existing));
+    assertEquals(PaymentStatus.COMPLETED, first.status());
+    assertFalse(first.duplicate());
 
-    Optional<IdempotencyRecordEntity> replayed =
-        idempotencyService.findExisting(idempotencyKey, originalHash);
-    assertTrue(replayed.isPresent());
-    assertEquals("PAY-101", replayed.get().getPaymentRef());
-    assertEquals(PaymentStatus.COMPLETED, replayed.get().getResponseStatus());
+    // Replay: same stored response, flagged as duplicate
+    assertTrue(second.duplicate());
+    assertEquals(first.paymentRef(), second.paymentRef());
+    assertEquals(first.status(), second.status());
+    assertEquals(first.message(), second.message());
+
+    // Exactly ONE wallet hold and ONE biller submission: no double charge
+    verify(walletHoldService, times(1)).holdFunds(anyString(), any(BigDecimal.class), anyString());
+    verify(billerPort, times(1)).submitPayment(any());
+  }
+
+  @Test
+  @DisplayName("Test 1B - Reusing the key with a DIFFERENT payload is rejected with a 409 conflict")
+  void sameKeyDifferentPayloadThrowsConflict() throws Exception {
+    stubHappyPath();
+    paymentService.processPayment(command("idem-9002", "hash-A", "PAY-9002"));
 
     assertThrows(
         IdempotencyConflictException.class,
-        () -> idempotencyService.findExisting(idempotencyKey, modifiedHash));
+        () -> paymentService.processPayment(command("idem-9002", "hash-B", "PAY-9002")));
   }
 
-  private PaymentExecutionResult executeIdempotently(PaymentCommandRequest request) {
-    Optional<IdempotencyRecordEntity> existing =
-        idempotencyService.findExisting(request.idempotencyKey(), request.requestHash());
-    if (existing.isPresent()) {
-      IdempotencyRecordEntity record = existing.get();
-      return new PaymentExecutionResult(
-          record.getPaymentRef(),
-          record.getResponseStatus(),
-          request.amount(),
-          request.currency(),
-          "Replayed from idempotency record");
-    }
+  @Test
+  @DisplayName("Test 1C - A concurrent request while the first is still IN_PROGRESS gets a 409")
+  void inProgressKeyConflictsForConcurrentRequest() {
+    IdempotencyRecordEntity inProgress =
+        new IdempotencyRecordEntity(
+            "idem-9003",
+            "hash-9003",
+            "PAY-9003",
+            PaymentStatus.INITIATED,
+            IdempotencyService.IN_PROGRESS_PAYLOAD);
+    idempotencyStore.put("idem-9003", inProgress);
 
-    PaymentExecutionResult created = paymentProcessingPort.executeOnce(request);
-    idempotencyService.store(
-        request.idempotencyKey(),
-        request.requestHash(),
-        created.paymentRef(),
-        created.status(),
-        created.detail());
-    return created;
-  }
-
-  record PaymentCommandRequest(
-      String idempotencyKey,
-      String requestHash,
-      UUID walletId,
-      String billerCode,
-      String customerRef,
-      BigDecimal amount,
-      String currency) {}
-
-  record PaymentExecutionResult(
-      String paymentRef, PaymentStatus status, BigDecimal amount, String currency, String detail) {}
-
-  interface PaymentProcessingPort {
-    PaymentExecutionResult executeOnce(PaymentCommandRequest request);
-  }
-
-  interface WalletHoldPort {
-    void holdAndCapture(UUID walletId, BigDecimal amount, String paymentRef);
-  }
-
-  interface BillerDispatchPort {
-    void dispatch(String paymentRef, String billerCode, BigDecimal amount);
+    assertThrows(
+        IdempotencyConflictException.class,
+        () -> paymentService.processPayment(command("idem-9003", "hash-9003", "PAY-9003")));
   }
 }

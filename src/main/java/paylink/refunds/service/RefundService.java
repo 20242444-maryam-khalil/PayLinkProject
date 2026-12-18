@@ -127,9 +127,11 @@ public class RefundService {
     String note = request.note() != null ? request.note() : "Refund approved";
     context.markRefunded("Refund approved by " + request.reviewerId() + ": " + note);
 
-    // 2. Credit wallet via ledger entry within the same transaction
+    // 2. Credit wallet via ledger entry within the same transaction. The wallet is identified by
+    // the walletCode stored on the payment; the wallet UUID the old code passed could not be
+    // resolved to a wallet row (wallets are keyed by BIGSERIAL id / walletCode).
     walletRefundPort.creditRefund(
-        refund.getWalletId(),
+        payment.getWalletCode(),
         refund.getRefundAmount(),
         refund.getCurrency(),
         refund.getPaymentRef(),
@@ -184,7 +186,11 @@ public class RefundService {
 
   public interface WalletRefundPort {
     void creditRefund(
-        UUID walletId, BigDecimal amount, String currency, String paymentRef, String description);
+        String walletCode,
+        BigDecimal amount,
+        String currency,
+        String paymentRef,
+        String description);
   }
 
   public interface ReviewerLookupPort {

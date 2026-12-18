@@ -12,6 +12,7 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,7 +23,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import paylink.fraud.AccountVerificationTier;
+import paylink.admin.service.AuditLogService;
+import paylink.fees.strategy.FeeStrategyResolver;
 import paylink.payments.PaymentLookupPort;
 import paylink.payments.PaymentNotFoundException;
 import paylink.payments.entity.PaymentEntity;
@@ -30,6 +32,7 @@ import paylink.payments.repository.PaymentStateHistoryRepository;
 import paylink.payments.service.PaymentService;
 import paylink.payments.service.PaymentService.PaymentProcessResult;
 import paylink.payments.service.PaymentService.ProcessPaymentCommand;
+import paylink.payments.service.PaymentSettlementService;
 import paylink.payments.state.PaymentStatus;
 import paylink.refunds.dto.PaymentHistoryEntryDto;
 
@@ -46,15 +49,18 @@ public class PaymentController {
       @NotBlank String walletCode,
       Long agentId,
       String agentWalletCode,
-      @NotNull AccountVerificationTier verificationTier,
-      boolean accountBlocked,
       @NotBlank String billerCode,
       @NotBlank String billerAccountRef,
       @NotNull @DecimalMin("0.01") BigDecimal billAmount,
+      /** Ignored when feePolicyCode is given: the fee is then computed server-side. */
       @NotNull @DecimalMin("0.00") BigDecimal feeAmount,
       @NotBlank @Size(min = 3, max = 3) String currency,
-      BigDecimal spentTodayAmount,
-      List<Instant> recentPaymentTimestamps,
+      /**
+       * Optional fee policy (Member 1's fee strategies). When present the fee is recalculated on
+       * the server from the policy and the client-supplied feeAmount is ignored, so a caller can
+       * never choose their own fee.
+       */
+      @Size(max = 64) String feePolicyCode,
       Instant evaluatedAt) {}
 
   public record PaymentStatusResponse(
@@ -89,14 +95,23 @@ public class PaymentController {
   private final PaymentService paymentService;
   private final PaymentLookupPort paymentLookupPort;
   private final PaymentStateHistoryRepository historyRepository;
+  private final PaymentSettlementService settlementService;
+  private final FeeStrategyResolver feeStrategyResolver;
+  private final AuditLogService auditLogService;
 
   public PaymentController(
       PaymentService paymentService,
       PaymentLookupPort paymentLookupPort,
-      PaymentStateHistoryRepository historyRepository) {
+      PaymentStateHistoryRepository historyRepository,
+      PaymentSettlementService settlementService,
+      FeeStrategyResolver feeStrategyResolver,
+      AuditLogService auditLogService) {
     this.paymentService = paymentService;
     this.paymentLookupPort = paymentLookupPort;
     this.historyRepository = historyRepository;
+    this.settlementService = settlementService;
+    this.feeStrategyResolver = feeStrategyResolver;
+    this.auditLogService = auditLogService;
   }
 
   @PostMapping
@@ -109,6 +124,8 @@ public class PaymentController {
   public ResponseEntity<PaymentProcessResult> initiatePayment(
       @RequestHeader("Idempotency-Key") @NotBlank String idempotencyKey,
       @Valid @RequestBody InitiatePaymentRequest req) {
+    BigDecimal feeAmount = resolveFeeAmount(req);
+
     ProcessPaymentCommand cmd =
         new ProcessPaymentCommand(
             req.paymentRef(),
@@ -119,19 +136,27 @@ public class PaymentController {
             req.walletCode(),
             req.agentId(),
             req.agentWalletCode(),
-            req.verificationTier(),
-            req.accountBlocked(),
             req.billerCode(),
             req.billerAccountRef(),
             req.billAmount(),
-            req.feeAmount(),
+            feeAmount,
             req.currency(),
-            req.spentTodayAmount() != null ? req.spentTodayAmount() : BigDecimal.ZERO,
-            req.recentPaymentTimestamps() != null ? req.recentPaymentTimestamps() : List.of(),
             req.evaluatedAt() != null ? req.evaluatedAt() : Instant.now());
 
     PaymentProcessResult result = paymentService.processPayment(cmd);
     return ResponseEntity.status(HttpStatus.CREATED).body(result);
+  }
+
+  /**
+   * The fee is computed server-side from the fee policy when a policy code is supplied; the raw
+   * client value is only a fallback. Fraud inputs are NOT taken from the request any more: the
+   * service loads tier, block state, spend today and recent payments from persistence.
+   */
+  private BigDecimal resolveFeeAmount(InitiatePaymentRequest req) {
+    if (req.feePolicyCode() != null && !req.feePolicyCode().isBlank()) {
+      return feeStrategyResolver.calculateForPolicy(req.feePolicyCode(), req.billAmount());
+    }
+    return req.feeAmount();
   }
 
   @GetMapping("/{paymentRef}")
@@ -167,11 +192,14 @@ public class PaymentController {
 
   @PostMapping("/{paymentRef}/reconcile")
   @Operation(
-      summary = "Apply external reconciliation outcome for an UNKNOWN payment (never auto-refunds)")
+      summary =
+          "Apply an external reconciliation outcome (support call to the biller) to an UNKNOWN"
+              + " payment; never auto-refunds")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Payment reconciled"),
+    @ApiResponse(responseCode = "400", description = "Unknown outcome value (CONFIRMED/REFUSED)"),
     @ApiResponse(responseCode = "404", description = "Payment not found"),
-    @ApiResponse(responseCode = "422", description = "Invalid state transition or outcome")
+    @ApiResponse(responseCode = "422", description = "Payment is not UNKNOWN")
   })
   public ResponseEntity<PaymentStatusResponse> reconcile(
       @PathVariable String paymentRef, @Valid @RequestBody ReconcilePaymentRequest req) {
@@ -185,7 +213,52 @@ public class PaymentController {
           "Only UNKNOWN payments can be reconciled; current status is " + payment.getStatus());
     }
 
-    // Delegate capture/release + markCompleted/markFailed to your reconciliation handler
-    return ResponseEntity.ok(PaymentStatusResponse.fromEntity(payment));
+    String outcome = req.outcome() == null ? "" : req.outcome().trim().toUpperCase(Locale.ROOT);
+    boolean confirmed;
+    switch (outcome) {
+      case "CONFIRMED" -> confirmed = true;
+      case "REFUSED" -> confirmed = false;
+      default ->
+          throw new IllegalArgumentException(
+              "Reconciliation outcome must be CONFIRMED or REFUSED, got: " + req.outcome());
+    }
+
+    // Phase 2 gap: this endpoint previously validated the status and then did nothing. It now
+    // settles the payment through PaymentSettlementService (captures or releases the held funds,
+    // records agent commission, appends state history) and writes an audit entry.
+    String reason =
+        "Manual reconciliation by "
+            + req.reviewerId()
+            + (req.note() != null && !req.note().isBlank() ? ": " + req.note() : "");
+    settlementService.settlePaymentOutcome(
+        payment.getPaymentRef(),
+        payment.getWalletCode(),
+        payment.getAgentId(),
+        payment.getAgentWalletCode(),
+        payment.getTotalAmount(),
+        payment.getFeeAmount(),
+        payment.getCurrency(),
+        payment.getIdempotencyKey(),
+        payment.getBillerCode(),
+        confirmed,
+        reason);
+
+    auditLogService.record(
+        null,
+        "SUPPORT",
+        confirmed ? "MANUAL_RECONCILIATION_CONFIRMED" : "MANUAL_RECONCILIATION_REFUSED",
+        "PAYMENT",
+        payment.getPaymentRef(),
+        "{\"fromStatus\":\"UNKNOWN\",\"toStatus\":\""
+            + (confirmed ? "COMPLETED" : "FAILED")
+            + "\",\"reviewer\":\""
+            + req.reviewerId()
+            + "\"}");
+
+    PaymentEntity refreshed =
+        paymentLookupPort
+            .findByPaymentRef(paymentRef)
+            .orElseThrow(() -> new PaymentNotFoundException(paymentRef));
+    return ResponseEntity.ok(PaymentStatusResponse.fromEntity(refreshed));
   }
 }

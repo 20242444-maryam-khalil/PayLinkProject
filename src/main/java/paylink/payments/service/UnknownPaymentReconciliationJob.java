@@ -8,6 +8,8 @@ import java.util.Objects;
 import java.util.concurrent.TimeoutException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +33,13 @@ public class UnknownPaymentReconciliationJob {
   private final BillerPort billerPort;
   private final PaymentSettlementService settlementService;
 
+  /**
+   * Spring proxy of this bean. A call to this.reconcileSinglePayment(...) from the scheduled method
+   * bypasses the proxy, so @Transactional (and the pessimistic row lock in loadPaymentWithLock)
+   * would never apply. Null when the job is built by hand in a unit test.
+   */
+  @Autowired @Lazy private UnknownPaymentReconciliationJob self;
+
   public UnknownPaymentReconciliationJob(
       UnknownPaymentLookupPort unknownPaymentLookupPort,
       PaymentLookupPort paymentLookupPort,
@@ -49,7 +58,7 @@ public class UnknownPaymentReconciliationJob {
         unknownPaymentLookupPort.findUnknownPaymentsDueBefore(PaymentStatus.UNKNOWN, now);
     for (PaymentEntity candidate : duePayments) {
       try {
-        reconcileSinglePayment(candidate.getPaymentRef(), now);
+        (self != null ? self : this).reconcileSinglePayment(candidate.getPaymentRef(), now);
       } catch (RuntimeException ex) {
         log.warn(
             "Failed scheduled reconciliation attempt for paymentRef={}",
@@ -92,9 +101,9 @@ public class UnknownPaymentReconciliationJob {
     if (outcome == BillerOutcome.CONFIRMED) {
       settlementService.settlePaymentOutcome(
           payment.getPaymentRef(),
-          payment.getCustomerRef(),
+          payment.getWalletCode(),
           payment.getAgentId(),
-          null,
+          payment.getAgentWalletCode(),
           payment.getTotalAmount(),
           payment.getFeeAmount(),
           payment.getCurrency(),
@@ -109,9 +118,9 @@ public class UnknownPaymentReconciliationJob {
     if (outcome == BillerOutcome.REFUSED) {
       settlementService.settlePaymentOutcome(
           payment.getPaymentRef(),
-          payment.getCustomerRef(),
+          payment.getWalletCode(),
           payment.getAgentId(),
-          null,
+          payment.getAgentWalletCode(),
           payment.getTotalAmount(),
           payment.getFeeAmount() != null ? payment.getFeeAmount() : BigDecimal.ZERO,
           payment.getCurrency(),

@@ -99,7 +99,12 @@ public class PaymentSettlementService {
     if (confirmed) {
       WalletOperationResult captureResult =
           walletHoldAndCommissionService.captureHoldWithAgentCommission(
-              walletCode, agentWalletCode, effectiveAgentId, totalAmount, feeAmount, paymentRef);
+              walletCode,
+              agentWalletCode,
+              effectiveAgentId,
+              totalAmount,
+              feeAmount,
+              paymentRef + PaymentService.CAPTURE_TX_SUFFIX);
       context.markCompleted(reason + "; captured hold " + captureResult.transactionRef());
       eventPublisher.publishEvent(
           new PaymentCompletedEvent(
@@ -115,7 +120,8 @@ public class PaymentSettlementService {
               captureResult.transactionRef(),
               now));
     } else {
-      walletHoldAndCommissionService.releaseHold(walletCode, totalAmount, paymentRef);
+      walletHoldAndCommissionService.releaseHold(
+          walletCode, totalAmount, paymentRef + PaymentService.RELEASE_TX_SUFFIX);
       context.markFailed(reason + "; hold released under ref " + paymentRef);
       eventPublisher.publishEvent(
           new PaymentFailedEvent(
